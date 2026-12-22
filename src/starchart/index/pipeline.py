@@ -15,7 +15,7 @@ from starchart.index.linker import Linked, link
 from starchart.model import Chunk, ParseResult, SourceFile
 from starchart.store.graph import batches
 
-FORMAT_VERSION = 8  # bump when parsing or linking changes, to force a re-index
+FORMAT_VERSION = 9  # bump when parsing or linking changes, to force a re-index
 CHUNK_LINES = 80
 MAX_HTTP_CALLS = 2000
 

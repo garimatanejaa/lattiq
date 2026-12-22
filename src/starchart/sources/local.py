@@ -17,12 +17,20 @@ LANGUAGES = {
     ".ts": "typescript",
     ".tsx": "tsx",
     ".md": "markdown", ".mdx": "markdown",
+    ".java": "java", ".go": "go", ".dart": "dart",
 }
-SKIP_DIRS = {".git", "node_modules", "dist", "build", ".venv", "venv", "__pycache__", ".next", "coverage"}
+SKIP_DIRS = {".git", "node_modules", "dist", "build", ".venv", "venv", "__pycache__", ".next", "coverage",
+             "vendor", "target", ".dart_tool", ".gradle"}
+GENERATED = (".min.js", ".g.dart", ".freezed.dart", ".pb.go")
 SECRET_PATTERNS = (".env*", "*.pem", "*.key", "*secret*.json", "*credential*.json")
 MAX_BYTES = 1_000_000
-MANIFESTS = ("package.json", "pyproject.toml", "requirements*.txt")
+MANIFESTS = ("package.json", "pyproject.toml", "requirements*.txt", "pom.xml", "build.gradle",
+             "build.gradle.kts", "go.mod", "pubspec.yaml")
 URL_CREDENTIALS = re.compile(r"(://)[^/@\s\"']+@")
+# password = "x", token: 'x', <password>x</password> in build files
+NAMED_CREDENTIALS = re.compile(
+    r"""(?i)((?:password|passwd|token|secret|apikey|api_key)\w*(?:\s*[=:(]\s*|\s+)(["']))[^"'\n]+(?=\2)""")
+XML_CREDENTIALS = re.compile(r"(?i)(<(password|passphrase|token|privateKey)>)[^<]+")
 
 
 def language_of(name: str) -> str | None:
@@ -35,6 +43,8 @@ def _load(path: Path) -> str:
     content = path.read_text(encoding="utf-8", errors="replace")
     if language_of(path.name) == "manifest":  # registry and git URLs can carry passwords
         content = URL_CREDENTIALS.sub(r"\1***@", content)
+        content = NAMED_CREDENTIALS.sub(r"\1***", content)
+        content = XML_CREDENTIALS.sub(r"\1***", content)
     return content
 
 
@@ -54,7 +64,7 @@ class LocalSource:
         if any(part in SKIP_DIRS for part in parts[:-1]):
             return True
         name = parts[-1]
-        if name.endswith(".min.js") or any(fnmatch.fnmatch(name.lower(), p) for p in SECRET_PATTERNS):
+        if name.endswith(GENERATED) or any(fnmatch.fnmatch(name.lower(), p) for p in SECRET_PATTERNS):
             return True
         for pattern in self.exclude:
             bare = pattern.removesuffix("/**").rstrip("/")

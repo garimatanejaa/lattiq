@@ -5,13 +5,24 @@ import posixpath
 from collections import defaultdict
 from dataclasses import dataclass
 
-from starchart.model import Call, Endpoint, ParseResult, Symbol
+from starchart.model import TEST_PATH, Call, Endpoint, ParseResult, Symbol
 
 JS_SUFFIXES = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 # Calls on these go to the language, never to indexed code.
 BUILTIN_OBJECTS = {"JSON", "Math", "Object", "Array", "Number", "String", "Date", "Promise",
                    "Reflect", "console", "process"}
 ALIAS_PREFIXES = (".", "@/", "~/", "#")  # relative imports and common path aliases
+TYPED = {"java", "go", "dart"}
+IMPLICIT_THIS = {"java", "dart"}  # a bare call can mean a method of the same class
+# On a receiver of unknown type these are almost always the language's or a library's.
+LIBRARY_METHODS = {
+    "add", "addAll", "build", "cancel", "clear", "close", "Close", "contains", "copy", "copyWith", "dispose",
+    "equals", "Error", "Errorf", "firstWhere", "forEach", "format", "from", "get", "hashCode", "Info", "Infof",
+    "isEmpty", "isPresent", "join", "length", "listen", "Lock", "log", "map", "next", "of", "open", "Open",
+    "orElse", "parse", "print", "Printf", "put", "Read", "read", "remove", "RoundTrip", "run", "Run",
+    "ServeHTTP", "set", "size", "split", "start", "stop", "stream", "String", "then", "toList", "toString",
+    "Unlock", "value", "when", "where", "Write", "write",
+}
 
 
 @dataclass
@@ -28,7 +39,15 @@ class _Index:
         self.top: dict[tuple[str, str], list[Symbol]] = defaultdict(list)
         # folder and file names, to tell this source's modules from libraries
         self.parts = {part for path in self.files for part in posixpath.splitext(path)[0].split("/")}
+        self.by_qualname: dict[str, list[Symbol]] = defaultdict(list)
+        self.folders: dict[str, list[str]] = defaultdict(list)
+        self.packages: dict[str, list[str]] = defaultdict(list)
+        for path in self.files:
+            self.folders[posixpath.dirname(path)].append(path)
+            self.packages[self.package(path)].append(path)
         for result in results:
+            for symbol in result.symbols:
+                self.by_qualname[symbol.qualname].append(symbol)
             kinds = {s.qualname: s.kind for s in result.symbols}
             for symbol in result.symbols:
                 self.top[(result.file.path, symbol.qualname)].append(symbol)
@@ -95,7 +114,114 @@ class _Index:
             return item.module.split(separator)[0] not in self.parts
         return False
 
-    def resolve(self, result: ParseResult, target: str, caller: Symbol | None) -> tuple[Symbol | None, str]:
+    @staticmethod
+    def package(path: str) -> str:
+        """Java's main and test trees share packages: compare what follows the source root."""
+        folder = posixpath.dirname(path)
+        return folder.rsplit("java/", 1)[-1] if path.endswith(".java") else folder
+
+    def member(self, files: list[str], wanted: str, seen: frozenset = frozenset()) -> Symbol | None:
+        """`wanted` in one of `files`, or inherited: "Pet.name" may be declared on a parent of Pet."""
+        for path in files:
+            if found := self.top.get((path, wanted)):
+                return found[0]
+        owner, _, name = wanted.rpartition(".")
+        for path in files:
+            result = self.files[path]
+            for parent in result.bases.get(owner, []):
+                if (path, parent) in seen:
+                    continue
+                if inherited := self.member(self.visible(result, parent), f"{parent}.{name}",
+                                            seen | {(path, parent)}):
+                    return inherited
+        return None
+
+    def visible(self, result: ParseResult, name: str) -> list[str]:
+        """Files where `name` can be defined as seen from this one."""
+        here, language = result.file.path, result.file.language
+        for item in result.imports:
+            if language == "java" and item.local == name and item.name:
+                return self.imported_files(result, item)
+        files = [here]
+        if language in ("java", "go"):  # same package
+            files += self.packages[self.package(here)]
+        else:
+            files += [f for i in result.imports if not i.local for f in self.imported_files(result, i)]
+        return list(dict.fromkeys(files))
+
+    def unique(self, found: list[Symbol], caller_path: str) -> Symbol | None:
+        """The only candidate. Code outside tests never gets guessed into a test file."""
+        if not TEST_PATH.search(caller_path):
+            found = [s for s in found if not TEST_PATH.search(s.path)]
+        return found[0] if len(found) == 1 else None
+
+    def ending_with(self, suffix: str) -> str | None:
+        found = [p for p in self.files if p == suffix or p.endswith("/" + suffix)]
+        return found[0] if len(found) == 1 else None
+
+    def imported_files(self, result: ParseResult, item) -> list[str]:
+        """The files an import of a typed language makes available."""
+        language = result.file.language
+        if language == "java":
+            path = self.ending_with(item.module.replace(".", "/") + ".java")
+            return [path] if path else []
+        if language == "go":  # the module prefix is unknown, so match the longest folder
+            matches = [d for d in self.folders if d and (item.module == d or item.module.endswith("/" + d))]
+            return self.folders[max(matches, key=len)] if matches else []
+        if item.module.startswith("package:"):
+            path = self.ending_with("lib/" + item.module.split("/", 1)[-1])
+        elif ":" in item.module:
+            path = None
+        else:
+            path = posixpath.normpath(posixpath.join(posixpath.dirname(result.file.path), item.module))
+        return [path] if path in self.files else []
+
+    def resolve_typed(self, result: ParseResult, target: str, typed: bool, caller) -> tuple[Symbol | None, str]:
+        language, here = result.file.language, result.file.path
+        head, _, last = target.rpartition(".")
+        if head == "this" and caller is not None:
+            head, target = "", last
+
+        if not head and caller is not None:  # nearest scope first
+            scope = caller.qualname.split(".")
+            while scope:
+                wanted = ".".join([*scope, last])
+                found = self.member([here], wanted) if language in IMPLICIT_THIS else None
+                direct = self.top.get((here, wanted))
+                found = found or (direct[0] if direct and direct[0].kind != "method" else None)
+                if found:
+                    return found, "exact"
+                scope.pop()
+
+        first, _, rest = target.partition(".")
+        alias = next((i for i in result.imports if i.local == first and (language != "java" or i.name)), None)
+        if alias and (rest or language == "java"):
+            files = self.imported_files(result, alias)
+            wanted = rest if language != "java" else target
+            found = self.member(files, wanted)
+            return (found, "exact") if found else (None, "unknown")  # a library, or not found
+
+        found = self.member(self.visible(result, first), target)
+        if found:
+            return found, "exact"
+
+        if typed:
+            found = self.unique(self.by_qualname.get(target, []), here)
+            return (found, "likely") if found else (None, "unknown")
+        if first in BUILTIN_OBJECTS or (head and last in LIBRARY_METHODS):
+            return None, "unknown"
+        named = self.by_name.get(last, [])
+        if not head:  # own and inherited methods were looked up above
+            named = [s for s in named if s.kind != "method"]
+        elif head:
+            named = [s for s in named if s.kind == "method"]
+        found = self.unique(named, here)
+        return (found, "likely") if found else (None, "unknown")
+
+    def resolve(self, result: ParseResult, target: str, caller: Symbol | None,
+                typed: bool = False) -> tuple[Symbol | None, str]:
+        if result.file.language in TYPED:
+            return self.resolve_typed(result, target, typed, caller)
         path = result.file.path
         head, _, last = target.rpartition(".")
 
@@ -134,8 +260,8 @@ class _Index:
         elif imported_from := self.imported(result, head):
             # on an imported object: a method, or something from that object's own file
             named = [s for s in named if s.kind == "method" or s.path == imported_from[0]]
-        if len(named) == 1:
-            return named[0], "likely"
+        if found := self.unique(named, path):
+            return found, "likely"
         return None, "unknown"
 
 
@@ -194,7 +320,7 @@ def link(results: list[ParseResult]) -> Linked:
             caller = by_id.get(raw.caller_id)
             if caller is None:
                 continue
-            callee, certainty = index.resolve(result, raw.target, caller)
+            callee, certainty = index.resolve(result, raw.target, caller, raw.typed)
             if callee is None:
                 if raw.target not in caller.unresolved:
                     caller.unresolved.append(raw.target)

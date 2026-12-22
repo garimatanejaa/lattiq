@@ -1,7 +1,11 @@
 # Starchart
 
 Index your code and let AI agents query it over MCP: search by meaning, find callers,
-see which HTTP endpoints a change reaches. Python, JavaScript and TypeScript.
+see which HTTP endpoints a change reaches.
+
+Languages: Python, JavaScript, TypeScript, Java, Go, Dart. Endpoints: FastAPI, Express,
+Spring, Gin. Package files: package.json, pyproject.toml, requirements, pom.xml, Gradle,
+go.mod, pubspec.yaml.
 
 ## Run
 
@@ -51,5 +55,7 @@ Design: `docs/HLD.md`, `docs/LLD.md`.
 - Markdown is split by `#` headings and searchable (`find_code` with `kind="doc"`).
 - Comments above a function are searched with it. `package.json`, `pyproject.toml` and
   `requirements*.txt` are searchable with `kind="package"`. Other files are not indexed.
+- In Java, Go and Dart a call on a variable is linked through its declared type. Where the
+  type is inferred (`var x = make()`), the link is a `likely` guess or missing.
 - Links between sources (`dependencies`) come from HTTP calls with a literal path, matched on
   method and path, and from package names in manifests. `find_path` stays within one source.

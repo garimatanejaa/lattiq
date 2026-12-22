@@ -18,6 +18,7 @@ LANGUAGES = {
     ".tsx": "tsx",
     ".md": "markdown", ".mdx": "markdown",
     ".java": "java", ".go": "go", ".dart": "dart",
+    ".sql": "sql",
 }
 SKIP_DIRS = {".git", "node_modules", "dist", "build", ".venv", "venv", "__pycache__", ".next", "coverage",
              "vendor", "target", ".dart_tool", ".gradle"}
@@ -33,6 +34,10 @@ NAMED_CREDENTIALS = re.compile(
 XML_CREDENTIALS = re.compile(r"(?i)(<(password|passphrase|token|privateKey)>)[^<]+")
 
 
+# IDENTIFIED BY 'x', PASSWORD 'x' in SQL scripts
+SQL_CREDENTIALS = re.compile(r"(?i)((?:IDENTIFIED\s+BY|PASSWORD)\s*[=(]?\s*')[^']+(?=')")
+
+
 def language_of(name: str) -> str | None:
     if any(fnmatch.fnmatch(name, pattern) for pattern in MANIFESTS):
         return "manifest"
@@ -45,6 +50,8 @@ def _load(path: Path) -> str:
         content = URL_CREDENTIALS.sub(r"\1***@", content)
         content = NAMED_CREDENTIALS.sub(r"\1***", content)
         content = XML_CREDENTIALS.sub(r"\1***", content)
+    elif language_of(path.name) == "sql":
+        content = SQL_CREDENTIALS.sub(r"\1***", content)
     return content
 
 

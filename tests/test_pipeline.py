@@ -1,7 +1,7 @@
 import pytest
 
 from conftest import write
-from starchart.index.pipeline import IndexError_
+from lattiq.index.pipeline import IndexError_
 
 CODE = "def pay():\n    pass\n"
 

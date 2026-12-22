@@ -4,10 +4,10 @@ import pytest
 from starlette.testclient import TestClient
 
 from conftest import write
-from starchart.config import Config, ConfigError
-from starchart.query import graph as graph_query
-from starchart.query import search
-from starchart.server.mcp import build_app
+from lattiq.config import Config, ConfigError
+from lattiq.query import graph as graph_query
+from lattiq.query import search
+from lattiq.server.mcp import build_app
 
 APP = """from fastapi import FastAPI
 app = FastAPI()

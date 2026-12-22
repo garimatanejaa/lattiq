@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "starchart"
+name = "lattiq"
 version = "0.1.0"
 description = "Index your code and let AI agents query it over MCP."
 requires-python = ">=3.11"
@@ -27,7 +27,7 @@ dependencies = [
 dev = ["pytest>=8", "httpx"]
 
 [project.scripts]
-starchart = "starchart.cli:main"
+lattiq = "lattiq.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

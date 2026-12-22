@@ -5,9 +5,9 @@ import uuid
 import pytest
 
 from fakes import MemoryGraphStore
-from starchart.index.linker import Linked
-from starchart.model import Call, Endpoint, SourceFile, Symbol
-from starchart.store.graph import Neo4jGraphStore
+from lattiq.index.linker import Linked
+from lattiq.model import Call, Endpoint, SourceFile, Symbol
+from lattiq.store.graph import Neo4jGraphStore
 
 
 @pytest.fixture(params=["memory", "neo4j"])
@@ -15,10 +15,10 @@ def store(request):
     if request.param == "memory":
         yield MemoryGraphStore()
         return
-    uri = os.environ.get("STARCHART_TEST_NEO4J_URI")
+    uri = os.environ.get("LATTIQ_TEST_NEO4J_URI")
     if not uri:
-        pytest.skip("STARCHART_TEST_NEO4J_URI not set")
-    neo = Neo4jGraphStore(uri, "neo4j", os.environ["STARCHART_TEST_NEO4J_PASSWORD"])
+        pytest.skip("LATTIQ_TEST_NEO4J_URI not set")
+    neo = Neo4jGraphStore(uri, "neo4j", os.environ["LATTIQ_TEST_NEO4J_PASSWORD"])
     yield neo
     neo.close()
 

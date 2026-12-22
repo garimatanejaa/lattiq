@@ -1,8 +1,8 @@
 import hashlib
 
-from starchart import parsers
-from starchart.index.linker import link
-from starchart.model import SourceFile
+from lattiq import parsers
+from lattiq.index.linker import link
+from lattiq.model import SourceFile
 
 SUFFIX = {"py": "python", "js": "javascript", "ts": "typescript", "tsx": "tsx"}
 

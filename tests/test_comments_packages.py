@@ -1,9 +1,9 @@
 from conftest import write
-from starchart import parsers
-from starchart.index.linker import link
-from starchart.index.pipeline import make_chunks
-from starchart.model import SourceFile
-from starchart.query import search
+from lattiq import parsers
+from lattiq.index.linker import link
+from lattiq.index.pipeline import make_chunks
+from lattiq.model import SourceFile
+from lattiq.query import search
 
 
 def parse(path, language, text):

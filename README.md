@@ -1,4 +1,4 @@
-# Starchart
+# Lattiq
 
 Index your code and let AI agents query it over MCP: search by meaning, find callers,
 see which HTTP endpoints a change reaches.
@@ -8,11 +8,20 @@ Spring, Gin. Package files: package.json, pyproject.toml, requirements, pom.xml,
 go.mod, pubspec.yaml.
 Tables: `.sql` migrations; access from SQL strings, JPA / Spring Data and SQLAlchemy.
 
+## Why "Lattiq"
+
+The name comes from *lattice*: a web of points joined by links. That is what the tool builds from
+your code. Functions, files, endpoints and tables are the points; calls and dependencies are the
+links. Follow the links and you can answer what uses what, and what breaks if you change it.
+
+It is also short, easy to type as a command, and no PyPI or npm package had the name when it was
+picked (December 2026). That is not a trademark check.
+
 ## Run
 
 ```bash
-PYTHONPATH=src python3 -m starchart.cli init   # writes starchart.toml and .env
-# edit .env (STARCHART_CODE_DIR) and starchart.toml (sources, under /code)
+PYTHONPATH=src python3 -m lattiq.cli init   # writes lattiq.toml and .env
+# edit .env (LATTIQ_CODE_DIR) and lattiq.toml (sources, under /code)
 docker compose up -d --build
 docker compose run --rm server index
 ```
@@ -20,8 +29,8 @@ docker compose run --rm server index
 ## Connect Claude Code
 
 ```bash
-claude mcp add --transport http starchart http://127.0.0.1:8080/mcp \
-  --header "Authorization: Bearer <STARCHART_TOKEN from .env>"
+claude mcp add --transport http lattiq http://127.0.0.1:8080/mcp \
+  --header "Authorization: Bearer <LATTIQ_TOKEN from .env>"
 ```
 
 ## Tools
@@ -34,7 +43,7 @@ Prompts: `review_change`, `trace_endpoint`, `map_dependencies`, `summarize_sourc
 
 Status: `/healthz` (process up), `/readyz` (databases reachable), `/status` (per source; needs the token).
 
-Quality check: set `STARCHART_CODE_DIR` to `bench/fixture`, name the source `fixture`, index it, then
+Quality check: set `LATTIQ_CODE_DIR` to `bench/fixture`, name the source `fixture`, index it, then
 `docker compose run --rm -v ./bench:/bench:ro server bench /bench/questions.toml`.
 
 ## Tests
@@ -44,7 +53,7 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest
 ```
 
-Set `STARCHART_TEST_NEO4J_URI` and `STARCHART_TEST_NEO4J_PASSWORD` to also run the
+Set `LATTIQ_TEST_NEO4J_URI` and `LATTIQ_TEST_NEO4J_PASSWORD` to also run the
 graph store tests against a real, throwaway Neo4j.
 
 Design: `docs/HLD.md`, `docs/LLD.md`.
@@ -89,7 +98,7 @@ every_minutes = 60         # list repositories again and re-index; 0 = only when
 
 [auth]                     # any OpenID Connect provider
 issuer = "https://login.example.com"
-audience = "starchart"
+audience = "lattiq"
 allowed_domains = ["acme.com"]
 
 [server]

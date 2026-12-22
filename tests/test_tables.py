@@ -1,9 +1,9 @@
 import pytest
 
 from conftest import write
-from starchart.query import impact, tables
-from starchart.query import graph as graph_query
-from starchart.schema.replay import replay
+from lattiq.query import impact, tables
+from lattiq.query import graph as graph_query
+from lattiq.schema.replay import replay
 
 MIGRATIONS = {
     "db/V1__init.sql": """-- users; with a ; in a comment
@@ -119,7 +119,7 @@ def test_sqlalchemy_models(repo, stack):
 
 
 def test_schema_is_searchable_and_sql_passwords_masked(repo, stack):
-    from starchart.query import search
+    from lattiq.query import search
 
     pipeline, graph, vectors, embedder = stack
     write(repo, {"s.sql": "CREATE USER bob IDENTIFIED BY 'hunter2';\nCREATE ROLE r PASSWORD 'hunter3';\nCREATE TABLE t (id INT);\n"})
@@ -137,13 +137,13 @@ def test_schema_is_searchable_and_sql_passwords_masked(repo, stack):
     ("pick something from users", False),
 ])
 def test_prose_is_not_sql(text, is_sql):
-    from starchart.schema.access import looks_like_sql
+    from lattiq.schema.access import looks_like_sql
 
     assert looks_like_sql(text) is is_sql
 
 
 def test_queries_split_over_several_strings():
-    from starchart.schema.access import strings
+    from lattiq.schema.access import strings
 
     python = 'q = (\n    "SELECT id"\n    f" FROM post p"\n)\nf("a", "b")\n'
     java = 'String q = "SELECT *"\n    + " FROM users";'
@@ -154,14 +154,14 @@ def test_queries_split_over_several_strings():
 def test_python_class_without_tablename_does_not_hang():
     import time
 
-    from starchart import parsers
-    from starchart.model import SourceFile
-    from starchart.schema.access import find_access
+    from lattiq import parsers
+    from lattiq.model import SourceFile
+    from lattiq.schema.access import find_access
 
     code = "class A:\n" + "    x = 1\n    \n" * 200 + "class B(Base):\n    name = 2\n\n    __tablename__ = 'items'\n"
     results = [parsers.parse(SourceFile("s", "m.py", "python", code, "h"))]
     started = time.perf_counter()
-    from starchart.schema.access import _entities
+    from lattiq.schema.access import _entities
 
     assert _entities(results, {"items": {}}) == {"B": "items"}
     assert find_access(results, {"items": {}}) == []

@@ -1,7 +1,7 @@
 import pytest
 
 from conftest import write
-from starchart.query import graph as graph_query
+from lattiq.query import graph as graph_query
 
 APP = """from fastapi import FastAPI
 app = FastAPI()

@@ -1,9 +1,9 @@
 import pytest
 
 from conftest import write
-from starchart.jobs import JobQueue
-from starchart.query import changes
-from starchart.worker import run_next, worker_lock, worker_running
+from lattiq.jobs import JobQueue
+from lattiq.query import changes
+from lattiq.worker import run_next, worker_lock, worker_running
 
 
 @pytest.fixture
@@ -54,7 +54,7 @@ def test_failure_is_recorded(stack, queue, repo):
 
 
 def test_job_waits_while_another_index_runs(repo, stack, queue):
-    from starchart.index.pipeline import index_lock
+    from lattiq.index.pipeline import index_lock
 
     pipeline, *_ = stack
     write(repo, {"a.py": "x = 1\n"})

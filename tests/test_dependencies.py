@@ -3,14 +3,14 @@ from qdrant_client import QdrantClient
 
 from conftest import write
 from fakes import FakeEmbedder, MemoryGraphStore
-from starchart import parsers
-from starchart.config import SourceConfig
-from starchart.index.pipeline import Pipeline
-from starchart.model import SourceFile
-from starchart.query import impact
-from starchart.query.dependencies import dependencies
-from starchart.sources.local import LocalSource
-from starchart.store.vectors import QdrantVectorStore
+from lattiq import parsers
+from lattiq.config import SourceConfig
+from lattiq.index.pipeline import Pipeline
+from lattiq.model import SourceFile
+from lattiq.query import impact
+from lattiq.query.dependencies import dependencies
+from lattiq.sources.local import LocalSource
+from lattiq.store.vectors import QdrantVectorStore
 
 
 def http(path, language, code):

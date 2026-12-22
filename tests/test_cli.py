@@ -1,6 +1,6 @@
 import stat
 
-from starchart.cli import init
+from lattiq.cli import init
 
 
 def test_init_makes_private_env_and_never_overwrites(tmp_path):

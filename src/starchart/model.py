@@ -1,0 +1,97 @@
+"""Plain data passed between sources, parsers, linker and stores."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+@dataclass
+class SourceFile:
+    source: str
+    path: str  # relative to the source root, posix style
+    language: str  # python | javascript | typescript | tsx
+    content: str
+    hash: str
+
+
+@dataclass
+class Symbol:
+    id: str
+    name: str
+    qualname: str
+    kind: str  # function | method | class
+    path: str
+    start: int
+    end: int
+    signature: str
+    unresolved: list[str] = field(default_factory=list)
+
+
+@dataclass
+class RawCall:
+    """A call as written in the code, before linking."""
+    caller_id: str
+    target: str  # "foo", "self.foo", "mod.foo"
+    line: int
+
+
+@dataclass
+class Call:
+    caller_id: str
+    callee_id: str
+    line: int
+    certainty: str  # exact | likely
+
+
+@dataclass
+class Import:
+    local: str  # name used in this file
+    module: str  # as written: "a.b", ".b", "./b"
+    name: str | None  # imported symbol; None for a whole module
+
+
+@dataclass
+class Route:
+    method: str
+    path: str
+    router: str  # variable the route was declared on
+    handler: str  # symbol id, or a name to resolve
+    handler_is_id: bool
+    line: int
+
+
+@dataclass
+class Mount:
+    parent: str
+    child: str  # may be dotted: "users.router"
+    prefix: str
+
+
+@dataclass
+class Endpoint:
+    method: str
+    path: str
+    file: str
+    line: int
+    handler_id: str | None
+
+
+@dataclass
+class ParseResult:
+    file: SourceFile
+    symbols: list[Symbol] = field(default_factory=list)
+    calls: list[RawCall] = field(default_factory=list)
+    imports: list[Import] = field(default_factory=list)
+    routers: dict[str, str] = field(default_factory=dict)  # variable -> own prefix
+    routes: list[Route] = field(default_factory=list)
+    mounts: list[Mount] = field(default_factory=list)
+    error: str | None = None
+
+
+@dataclass
+class Chunk:
+    id: str
+    symbol_id: str
+    path: str
+    start: int
+    end: int
+    text: str

@@ -1,0 +1,97 @@
+"""A folder on disk. Only supported code files inside the root are ever read."""
+from __future__ import annotations
+
+import fnmatch
+import hashlib
+import os
+from pathlib import Path
+from typing import Iterator
+
+from starchart.config import ConfigError, SourceConfig
+from starchart.model import SourceFile
+
+LANGUAGES = {
+    ".py": "python",
+    ".js": "javascript", ".jsx": "javascript", ".mjs": "javascript", ".cjs": "javascript",
+    ".ts": "typescript",
+    ".tsx": "tsx",
+}
+SKIP_DIRS = {".git", "node_modules", "dist", "build", ".venv", "venv", "__pycache__", ".next", "coverage"}
+SECRET_PATTERNS = (".env*", "*.pem", "*.key", "*secret*.json", "*credential*.json")
+MAX_BYTES = 1_000_000
+
+
+class LocalSource:
+    def __init__(self, config: SourceConfig):
+        self.name = config.name
+        self.root = Path(config.path)
+        self.exclude = config.exclude
+
+    def _check_root(self) -> Path:
+        if not self.root.is_dir():
+            raise ConfigError(f"source {self.name}: folder not found: {self.root}")
+        return self.root.resolve()
+
+    def _excluded(self, rel: str) -> bool:
+        parts = rel.split("/")
+        if any(part in SKIP_DIRS for part in parts[:-1]):
+            return True
+        name = parts[-1]
+        if name.endswith(".min.js") or any(fnmatch.fnmatch(name.lower(), p) for p in SECRET_PATTERNS):
+            return True
+        for pattern in self.exclude:
+            bare = pattern.removesuffix("/**").rstrip("/")
+            if fnmatch.fnmatch(rel, pattern) or rel == bare or rel.startswith(bare + "/"):
+                return True
+        return False
+
+    def _allowed(self, path: Path, rel: str) -> bool:
+        return (
+            path.suffix in LANGUAGES
+            and not self._excluded(rel)
+            and not path.is_symlink()
+            and path.is_file()
+            and path.stat().st_size <= MAX_BYTES
+        )
+
+    def files(self) -> Iterator[SourceFile]:
+        root = self._check_root()
+        for folder, dirs, names in os.walk(root, followlinks=False):
+            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+            for name in sorted(names):
+                path = Path(folder) / name
+                rel = path.relative_to(root).as_posix()
+                if not self._allowed(path, rel):
+                    continue
+                content = path.read_text(encoding="utf-8", errors="replace")
+                yield SourceFile(
+                    source=self.name,
+                    path=rel,
+                    language=LANGUAGES[path.suffix],
+                    content=content,
+                    hash=hashlib.sha256(content.encode("utf-8")).hexdigest(),
+                )
+
+    def read(self, rel: str, start: int, end: int) -> str:
+        root = self._check_root()
+        candidate = root / rel
+        resolved = candidate.resolve()
+        if not resolved.is_relative_to(root):
+            raise ValueError(f"path is outside the source: {rel}")
+        clean = resolved.relative_to(root).as_posix()
+        # resolve() must not have moved the path: that would mean a symlink or "..".
+        if clean != rel or not self._allowed(candidate, clean):
+            raise ValueError(f"file is not available: {rel}")
+        lines = candidate.read_text(encoding="utf-8", errors="replace").splitlines()
+        return "\n".join(lines[max(start, 1) - 1 : max(end, 0)])
+
+    def revision(self) -> str:
+        """Git commit if the folder is a repo, else empty."""
+        head = self.root / ".git" / "HEAD"
+        if not head.is_file():
+            return ""
+        value = head.read_text().strip()
+        if not value.startswith("ref: "):
+            return value[:12]
+        ref = self.root / ".git" / value[5:]
+        return ref.read_text().strip()[:12] if ref.is_file() else ""

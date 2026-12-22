@@ -1,0 +1,6 @@
+.venv
+.env
+.state
+.git
+__pycache__
+*.egg-info

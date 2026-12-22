@@ -21,7 +21,7 @@ claude mcp add --transport http starchart http://127.0.0.1:8080/mcp \
 
 ## Tools
 
-`list_sources`, `find_code`, `read_code`, `who_calls`, `calls_from`, `list_endpoints`
+`list_sources`, `find_code`, `read_code`, `who_calls`, `calls_from`, `find_path`, `explain_symbol`, `list_endpoints`
 
 ## Tests
 

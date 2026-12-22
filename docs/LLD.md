@@ -182,7 +182,7 @@ Calls between sources are phase 2.
 
 | Tool | Input | Output |
 |---|---|---|
-| `find_path` | `from`, `to` | shortest call path, max 8 steps |
+| `find_path` | `from_symbol`, `to_symbol` | shortest call path, max 8 steps |
 | `explain_symbol` | `symbol` | signature, comments, callers, callees, endpoints |
 | `hotspots` | `source` | most depended-on symbols |
 | `cycles` | `source` | circular calls |

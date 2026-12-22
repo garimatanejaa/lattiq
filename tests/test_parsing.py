@@ -98,3 +98,25 @@ def test_calls_outside_named_functions_belong_to_the_module():
     })
     assert calls == {("cli.ts:<module>", "p.ts:openPr", "exact"), ("run.py:<module>", "run.py:main", "exact")}
     assert [s.path for s in linked.symbols if s.kind == "module"] == ["cli.ts", "run.py"]
+
+
+def test_likely_never_matches_what_cannot_be_called():
+    _, calls, _ = build({
+        "a.ts": "import { z } from 'zod'\nimport { readFileSync } from 'node:fs'\n"
+                "export function load() { JSON.parse('1'); z.object(); readFileSync('x'); helper(); open() }\n",
+        "b.ts": "export function newer() { const helper = () => 1; return helper() }\n"
+                "export function parse() {}\nexport function object() {}\nexport function readFileSync() {}\n"
+                "export class File { open() {} }\n",
+    })
+    assert {c for c in calls if c[0] == "a.ts:load"} == set()
+
+
+def test_unresolved_internal_import_still_matches_by_name():
+    _, calls, _ = build({
+        "backend/app/pay.py": "def charge():\n    pass\n",
+        "backend/main.py": "from app.pay import charge\ndef run():\n    charge()\n",
+        "w/x.ts": "import { total } from '@/lib/sum'\nexport function f() { total() }\n",
+        "w/lib/sum.ts": "export function total() {}\n",
+    })
+    assert {(c[0], c[1]) for c in calls} == {
+        ("backend/main.py:run", "backend/app/pay.py:charge"), ("w/x.ts:f", "w/lib/sum.ts:total")}

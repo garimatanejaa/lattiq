@@ -66,6 +66,16 @@ def build_mcp(runtime) -> FastMCP:
         return await run(lambda: graph_query.calls_from(runtime.graph, symbol, source, depth))
 
     @mcp.tool()
+    async def find_path(from_symbol: str, to_symbol: str, source: str | None = None) -> dict:
+        """Shortest chain of calls from one function or method to another."""
+        return await run(lambda: graph_query.find_path(runtime.graph, from_symbol, to_symbol, source))
+
+    @mcp.tool()
+    async def explain_symbol(symbol: str, source: str | None = None) -> dict:
+        """One symbol at a glance: signature, comment, direct callers and callees, endpoints."""
+        return await run(lambda: graph_query.explain_symbol(runtime.graph, symbol, source))
+
+    @mcp.tool()
     async def list_endpoints(source: str | None = None) -> dict:
         """HTTP endpoints found in the code, with their handlers."""
         return await run(graph_query.list_endpoints, runtime.graph, source)

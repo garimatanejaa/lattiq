@@ -18,8 +18,8 @@ def find_code(graph, vectors, embedder, query: str, source: str | None = None, l
               kind: str | None = None) -> list[dict]:
     if not query.strip():
         raise ValueError("query is empty")
-    if kind not in (None, "code", "doc"):
-        raise ValueError('kind must be "code" or "doc"')
+    if kind not in (None, "code", "doc", "package"):
+        raise ValueError('kind must be "code", "doc" or "package"')
     active = pick_sources(graph, source)
     hits = vectors.search(embedder.embed_query(query), active, max(1, min(limit, 50)), kind)
     return [

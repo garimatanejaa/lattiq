@@ -170,7 +170,7 @@ Calls between sources are phase 2.
 | Tool | Input | Output |
 |---|---|---|
 | `list_sources` | none | name, revision, counts |
-| `find_code` | `query`, `source?`, `limit=8`, `kind?` | ranked code and doc snippets |
+| `find_code` | `query`, `source?`, `limit=8`, `kind?` | ranked code, doc and package snippets |
 | `read_code` | `source`, `path`, `start`, `end` | lines |
 | `who_calls` | `symbol`, `depth=3` | callers with file, line, certainty |
 | `calls_from` | `symbol`, `depth=3` | callees |

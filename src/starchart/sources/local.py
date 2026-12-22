@@ -1,9 +1,10 @@
-"""A folder on disk. Only supported code and markdown files inside the root are ever read."""
+"""A folder on disk. Only supported code, markdown and package files inside the root are ever read."""
 from __future__ import annotations
 
 import fnmatch
 import hashlib
 import os
+import re
 from pathlib import Path
 from typing import Iterator
 
@@ -20,6 +21,21 @@ LANGUAGES = {
 SKIP_DIRS = {".git", "node_modules", "dist", "build", ".venv", "venv", "__pycache__", ".next", "coverage"}
 SECRET_PATTERNS = (".env*", "*.pem", "*.key", "*secret*.json", "*credential*.json")
 MAX_BYTES = 1_000_000
+MANIFESTS = ("package.json", "pyproject.toml", "requirements*.txt")
+URL_CREDENTIALS = re.compile(r"(://)[^/@\s\"']+@")
+
+
+def language_of(name: str) -> str | None:
+    if any(fnmatch.fnmatch(name, pattern) for pattern in MANIFESTS):
+        return "manifest"
+    return LANGUAGES.get(Path(name).suffix)
+
+
+def _load(path: Path) -> str:
+    content = path.read_text(encoding="utf-8", errors="replace")
+    if language_of(path.name) == "manifest":  # registry and git URLs can carry passwords
+        content = URL_CREDENTIALS.sub(r"\1***@", content)
+    return content
 
 
 class LocalSource:
@@ -48,7 +64,7 @@ class LocalSource:
 
     def _allowed(self, path: Path, rel: str) -> bool:
         return (
-            path.suffix in LANGUAGES
+            language_of(path.name) is not None
             and not self._excluded(rel)
             and not path.is_symlink()
             and path.is_file()
@@ -64,11 +80,11 @@ class LocalSource:
                 rel = path.relative_to(root).as_posix()
                 if not self._allowed(path, rel):
                     continue
-                content = path.read_text(encoding="utf-8", errors="replace")
+                content = _load(path)
                 yield SourceFile(
                     source=self.name,
                     path=rel,
-                    language=LANGUAGES[path.suffix],
+                    language=language_of(path.name),
                     content=content,
                     hash=hashlib.sha256(content.encode("utf-8")).hexdigest(),
                 )
@@ -83,7 +99,7 @@ class LocalSource:
         # resolve() must not have moved the path: that would mean a symlink or "..".
         if clean != rel or not self._allowed(candidate, clean):
             raise ValueError(f"file is not available: {rel}")
-        lines = candidate.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = _load(candidate).splitlines()
         return "\n".join(lines[max(start, 1) - 1 : max(end, 0)])
 
     def revision(self) -> str:

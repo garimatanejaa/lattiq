@@ -41,5 +41,6 @@ Design: `docs/HLD.md`, `docs/LLD.md`.
 - Routes built from variables are not recorded.
 - Calls outside any named function are reported as coming from `<module>` of that file.
 - Markdown is split by `#` headings and searchable (`find_code` with `kind="doc"`).
-  Other non-code files are not indexed.
+- Comments above a function are searched with it. `package.json`, `pyproject.toml` and
+  `requirements*.txt` are searchable with `kind="package"`. Other files are not indexed.
 - One snapshot per source; no calls across sources yet.

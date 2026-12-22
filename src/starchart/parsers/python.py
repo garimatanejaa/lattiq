@@ -16,6 +16,14 @@ def _string(node) -> str | None:
     return "".join(text(c) for c in node.named_children if c.type == "string_content")
 
 
+def _docstring(node) -> str:
+    body = node.child_by_field_name("body")
+    first = body.named_children[0] if body is not None and body.named_children else None
+    if first is not None and first.type == "expression_statement" and first.named_children:
+        first = first.named_children[0]
+    return _string(first) or ""
+
+
 def _arguments(call):
     args = call.child_by_field_name("arguments")
     positional, keywords = [], {}
@@ -112,9 +120,10 @@ def parse(file: SourceFile) -> ParseResult:
             qualname = ".".join((*scope, name))
             is_class = kind == "class_definition"
             symbol_kind = "class" if is_class else "method" if scope_kind == "class" else "function"
-            symbol = builder.symbol(name, qualname, symbol_kind, node)
-            if node.parent is not None and node.parent.type == "decorated_definition":
-                for child in node.parent.named_children:
+            decorated = node.parent if node.parent is not None and node.parent.type == "decorated_definition" else None
+            symbol = builder.symbol(name, qualname, symbol_kind, node, decorated, _docstring(node))
+            if decorated is not None:
+                for child in decorated.named_children:
                     if child.type == "decorator":
                         _routes(child, symbol.id, result)
             body = node.child_by_field_name("body")

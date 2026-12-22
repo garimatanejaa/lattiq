@@ -149,3 +149,20 @@ def test_queries_split_over_several_strings():
     java = 'String q = "SELECT *"\n    + " FROM users";'
     assert list(strings(python, "python")) == [("SELECT id FROM post p", 2), ("a", 5), ("b", 5)]
     assert list(strings(java, "java")) == [("SELECT * FROM users", 1)]
+
+
+def test_python_class_without_tablename_does_not_hang():
+    import time
+
+    from starchart import parsers
+    from starchart.model import SourceFile
+    from starchart.schema.access import find_access
+
+    code = "class A:\n" + "    x = 1\n    \n" * 200 + "class B(Base):\n    name = 2\n\n    __tablename__ = 'items'\n"
+    results = [parsers.parse(SourceFile("s", "m.py", "python", code, "h"))]
+    started = time.perf_counter()
+    from starchart.schema.access import _entities
+
+    assert _entities(results, {"items": {}}) == {"B": "items"}
+    assert find_access(results, {"items": {}}) == []
+    assert time.perf_counter() - started < 1

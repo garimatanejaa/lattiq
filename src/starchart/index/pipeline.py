@@ -11,10 +11,10 @@ from pathlib import Path
 
 from starchart import parsers
 from starchart.index.linker import Linked, link
-from starchart.model import Chunk, SourceFile
+from starchart.model import Chunk, ParseResult, SourceFile
 from starchart.store.graph import batches
 
-FORMAT_VERSION = 2  # bump when parsing or linking changes, to force a re-index
+FORMAT_VERSION = 3  # bump when parsing or linking changes, to force a re-index
 CHUNK_LINES = 80
 
 
@@ -50,6 +50,26 @@ def make_chunks(files: list[SourceFile], linked: Linked) -> list[Chunk]:
                 end=symbol.start + offset + len(part) - 1,
                 text="\n".join(part),
             ))
+    return chunks
+
+
+def make_doc_chunks(results: list[ParseResult]) -> list[Chunk]:
+    chunks = []
+    for result in results:
+        for number, section in enumerate(result.sections):
+            body = section.text.split("\n")
+            for offset in range(0, len(body), CHUNK_LINES):
+                part = body[offset : offset + CHUNK_LINES]
+                chunks.append(Chunk(
+                    id=f"{result.file.path}#{number}:{offset}",
+                    symbol_id="",
+                    path=result.file.path,
+                    start=section.start + offset,
+                    end=section.start + offset + len(part) - 1,
+                    text="\n".join(part),
+                    kind="doc",
+                    title=section.title,
+                ))
     return chunks
 
 
@@ -108,7 +128,7 @@ class Pipeline:
         results = [parsers.parse(f) for f in files]
         failed = {r.file.path: r.error for r in results if r.error}
         linked = link(results)
-        chunks = make_chunks(files, linked)
+        chunks = make_chunks(files, linked) + make_doc_chunks(results)
         counts = {
             "files": len(files),
             "symbols": len(linked.symbols),
@@ -120,7 +140,7 @@ class Pipeline:
         try:
             self.graph.write(name, snapshot, files, linked)
             for batch in batches(chunks):
-                texts = [f"{c.path}\n{c.text}" for c in batch]
+                texts = ["\n".join(filter(None, (c.path, c.title, c.text))) for c in batch]
                 self.vectors.write(name, snapshot, batch, self.embedder.embed(texts))
             stored = self.graph.count(name, snapshot)
             if stored != counts:

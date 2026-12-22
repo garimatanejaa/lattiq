@@ -52,11 +52,15 @@ class QdrantVectorStore:
         self.ensure_collection()
         self.client.delete(COLLECTION, points_selector=models.FilterSelector(filter=_match(source, snapshot)))
 
-    def search(self, vector: list[float], active: dict[str, str], limit: int) -> list[dict]:
+    def search(self, vector: list[float], active: dict[str, str], limit: int,
+               kind: str | None = None) -> list[dict]:
         if not active:
             return []
         self.ensure_collection()
-        query_filter = models.Filter(should=[_match(s, snap) for s, snap in active.items()])
+        query_filter = models.Filter(
+            should=[_match(s, snap) for s, snap in active.items()],
+            must=[models.FieldCondition(key="kind", match=models.MatchValue(value=kind))] if kind else None,
+        )
         points = self.client.query_points(
             COLLECTION, query=vector, query_filter=query_filter, limit=limit, with_payload=True,
         ).points

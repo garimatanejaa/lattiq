@@ -40,5 +40,6 @@ Design: `docs/HLD.md`, `docs/LLD.md`.
 - Call linking is static. `likely` means matched by name only.
 - Routes built from variables are not recorded.
 - Calls outside any named function are reported as coming from `<module>` of that file.
-- Markdown and other non-code files are not indexed yet.
+- Markdown is split by `#` headings and searchable (`find_code` with `kind="doc"`).
+  Other non-code files are not indexed.
 - One snapshot per source; no calls across sources yet.

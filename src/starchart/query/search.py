@@ -14,12 +14,16 @@ def pick_sources(graph, source: str | None) -> dict[str, str]:
     return {source: active[source]}
 
 
-def find_code(graph, vectors, embedder, query: str, source: str | None = None, limit: int = 8) -> list[dict]:
+def find_code(graph, vectors, embedder, query: str, source: str | None = None, limit: int = 8,
+              kind: str | None = None) -> list[dict]:
     if not query.strip():
         raise ValueError("query is empty")
+    if kind not in (None, "code", "doc"):
+        raise ValueError('kind must be "code" or "doc"')
     active = pick_sources(graph, source)
-    hits = vectors.search(embedder.embed_query(query), active, max(1, min(limit, 50)))
+    hits = vectors.search(embedder.embed_query(query), active, max(1, min(limit, 50)), kind)
     return [
-        {key: hit[key] for key in ("source", "path", "start", "end", "score", "text")}
+        {**{key: hit[key] for key in ("source", "path", "start", "end", "score", "text")},
+         "kind": hit.get("kind", "code"), "title": hit.get("title", "")}
         for hit in hits
     ]

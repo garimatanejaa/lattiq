@@ -131,6 +131,9 @@ class _Index:
         named = self.by_name.get(last, [])
         if not head:  # a bare call cannot mean a method
             named = [s for s in named if s.kind != "method"]
+        elif imported_from := self.imported(result, head):
+            # on an imported object: a method, or something from that object's own file
+            named = [s for s in named if s.kind == "method" or s.path == imported_from[0]]
         if len(named) == 1:
             return named[0], "likely"
         return None, "unknown"

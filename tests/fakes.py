@@ -53,6 +53,12 @@ class MemoryGraphStore:
         return [s for s in self.data[(source, snapshot)]["symbols"].values()
                 if name in (s["id"], s["qualname"], s["name"])][:20]
 
+    def all_symbols(self, source, snapshot):
+        return list(self.data[(source, snapshot)]["symbols"].values())
+
+    def all_calls(self, source, snapshot):
+        return list(self.data[(source, snapshot)]["calls"])
+
     def neighbors(self, source, snapshot, ids, direction):
         data = self.data[(source, snapshot)]
         here, there = ("callee_id", "caller_id") if direction == "in" else ("caller_id", "callee_id")

@@ -5,6 +5,7 @@ import fcntl
 import hashlib
 import time
 import uuid
+from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -14,7 +15,7 @@ from starchart.index.linker import Linked, link
 from starchart.model import Chunk, ParseResult, SourceFile
 from starchart.store.graph import batches
 
-FORMAT_VERSION = 5  # bump when parsing or linking changes, to force a re-index
+FORMAT_VERSION = 7  # bump when parsing or linking changes, to force a re-index
 CHUNK_LINES = 80
 
 
@@ -154,6 +155,11 @@ class Pipeline:
                 "fingerprint": fingerprint,
                 "revision": source.revision(),
                 "failed_files": failed,
+                "languages": dict(Counter(f.language for f in files)),
+                "packages": {
+                    r.file.path: section.text
+                    for r in results for section in r.sections if section.kind == "package"
+                },
                 **counts,
             })
         except BaseException:

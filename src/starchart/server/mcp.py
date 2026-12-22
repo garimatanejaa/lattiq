@@ -9,6 +9,7 @@ import anyio
 from mcp.server.fastmcp import FastMCP
 
 from starchart.config import ConfigError
+from starchart.query import architecture
 from starchart.query import graph as graph_query
 from starchart.query import search
 
@@ -74,6 +75,21 @@ def build_mcp(runtime) -> FastMCP:
     async def explain_symbol(symbol: str, source: str | None = None) -> dict:
         """One symbol at a glance: signature, comment, direct callers and callees, endpoints."""
         return await run(lambda: graph_query.explain_symbol(runtime.graph, symbol, source))
+
+    @mcp.tool()
+    async def hotspots(source: str, limit: int = 20, include_tests: bool = False) -> dict:
+        """Functions and methods with the most distinct callers: changing them affects the most."""
+        return await run(architecture.hotspots, runtime.graph, source, limit, include_tests)
+
+    @mcp.tool()
+    async def cycles(source: str, include_tests: bool = False) -> dict:
+        """Groups of functions that call each other in a circle, each with an example loop."""
+        return await run(architecture.cycles, runtime.graph, source, include_tests)
+
+    @mcp.tool()
+    async def summarize(source: str) -> dict:
+        """Overview of one source: languages, endpoints, libraries, hotspots, cycle count."""
+        return await run(architecture.summarize, runtime.graph, source)
 
     @mcp.tool()
     async def list_endpoints(source: str | None = None) -> dict:

@@ -117,6 +117,17 @@ class Neo4jGraphStore:
         """, source=source, snapshot=snapshot, name=name)
         return [r["symbol"] for r in rows]
 
+    def all_symbols(self, source: str, snapshot: str) -> list[dict]:
+        rows = self._run("MATCH (n:Symbol {source: $source, snapshot: $snapshot}) "
+                         "RETURN n {.id, .qualname, .kind, .path, .start} AS symbol", source=source, snapshot=snapshot)
+        return [r["symbol"] for r in rows]
+
+    def all_calls(self, source: str, snapshot: str) -> list[dict]:
+        return self._run("""
+            MATCH (a:Symbol {source: $source, snapshot: $snapshot})-[r:CALLS]->(b:Symbol)
+            RETURN a.id AS caller_id, b.id AS callee_id, r.certainty AS certainty
+        """, source=source, snapshot=snapshot)
+
     def neighbors(self, source: str, snapshot: str, ids: list[str], direction: str) -> list[dict]:
         """One step: callers ("in") or callees ("out") of the given symbols."""
         pattern = "(n)<-[r:CALLS]-(m)" if direction == "in" else "(n)-[r:CALLS]->(m)"

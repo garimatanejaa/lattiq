@@ -120,3 +120,15 @@ def test_unresolved_internal_import_still_matches_by_name():
     })
     assert {(c[0], c[1]) for c in calls} == {
         ("backend/main.py:run", "backend/app/pay.py:charge"), ("w/x.ts:f", "w/lib/sum.ts:total")}
+
+
+def test_call_on_imported_object_is_not_an_unrelated_function():
+    _, calls, _ = build({
+        "log.ts": "export const log = { stage: (n) => n }\n",
+        "p.ts": "export function stage() {}\n",
+        "a.ts": "import { log } from './log'\nimport { repo } from './r'\n"
+                "export function run() { log.stage('x'); repo.save() }\n",
+        "r.ts": "export const repo = make()\n",
+        "s.ts": "export class Store { save() {} }\n",
+    })
+    assert {(c[0], c[1], c[2]) for c in calls if c[0] == "a.ts:run"} == {("a.ts:run", "s.ts:Store.save", "likely")}

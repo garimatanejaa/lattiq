@@ -4,7 +4,7 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY src ./src
 # the Dart grammar ships as source, so a compiler is needed while installing
-RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates gcc libc6-dev \
  && pip install --no-cache-dir . \
  && apt-get purge -y --auto-remove gcc libc6-dev && rm -rf /var/lib/apt/lists/* \
  && python -c "from starchart.index.embed import FastEmbedder; FastEmbedder()" \

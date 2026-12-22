@@ -4,13 +4,19 @@ from __future__ import annotations
 from functools import cached_property
 
 from starchart.config import Config, ConfigError
-from starchart.sources.local import LocalSource
+from starchart.sources.registry import SourceMap
 
 
 class Runtime:
     def __init__(self, config: Config):
         self.config = config
-        self.sources = {s.name: LocalSource(s) for s in config.sources}
+        self.sources = SourceMap(config)
+
+    def source(self, name: str):
+        if name not in self.sources:
+            known = ", ".join(self.sources) or "none"
+            raise ConfigError(f"unknown source {name!r}; configured: {known}")
+        return self.sources[name]
 
     @cached_property
     def graph(self):

@@ -62,3 +62,37 @@ Design: `docs/HLD.md`, `docs/LLD.md`.
   type is inferred (`var x = make()`), the link is a `likely` guess or missing.
 - Links between sources (`dependencies`) come from HTTP calls with a literal path, matched on
   method and path, and from package names in manifests. `find_path` stays within one source.
+
+## GitHub, schedule and login (optional)
+
+```toml
+[[sources]]
+name = "api"
+type = "github"
+repo = "acme/api"          # branch = "main" to pin one
+
+[[github_orgs]]
+owner = "acme"             # an organisation or a user
+include = ["*"]
+exclude = ["old-*"]        # forks = true / archived = true to include those
+
+[schedule]
+every_minutes = 60         # list repositories again and re-index; 0 = only when asked
+
+[auth]                     # any OpenID Connect provider
+issuer = "https://login.example.com"
+audience = "starchart"
+allowed_domains = ["acme.com"]
+
+[server]
+public_url = "https://code.example.com"
+```
+
+- Private repositories need `GITHUB_TOKEN` in `.env`. Use a fine-grained token with read-only
+  access to contents and metadata. Only the worker receives it, and only github.com is sent it.
+- With GitHub sources, index from the worker: `docker compose run --rm worker index`.
+- A repository that disappears from an owner is removed from the index.
+- Without `allowed_emails` or `allowed_domains`, anyone your provider signs in for this
+  audience gets in.
+- The port is published on localhost only. For a team, put an HTTPS proxy in front; never
+  serve tokens over plain HTTP.

@@ -16,6 +16,9 @@ dependencies = [
   "tree-sitter-python",
   "tree-sitter-javascript",
   "tree-sitter-typescript",
+  "tree-sitter-java",
+  "tree-sitter-go",
+  "tree-sitter-dart-orchard==0.7.1",
 ]
 
 [project.optional-dependencies]

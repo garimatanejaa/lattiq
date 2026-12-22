@@ -1,13 +1,12 @@
 """Whole-source views: what is depended on, what is circular, what is in here."""
 from __future__ import annotations
 
-import re
 from collections import Counter, deque
 
+from starchart.model import TEST_PATH
 from starchart.query.graph import _view
 from starchart.query.search import pick_sources
 
-TEST_PATH = re.compile(r"(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|\.(test|spec)\.[jt]sx?$")
 MAX_CYCLES = 20
 MAX_MEMBERS = 30
 

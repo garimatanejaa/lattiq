@@ -1,7 +1,11 @@
 """Plain data passed between sources, parsers, linker and stores."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
+
+TEST_PATH = re.compile(r"(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|\.(test|spec)\.[jt]sx?$"
+                       r"|_test\.(go|dart)$|[a-z0-9]Tests?\.java$")
 
 
 @dataclass
@@ -34,6 +38,7 @@ class RawCall:
     caller_id: str
     target: str  # "foo", "self.foo", "mod.foo"
     line: int
+    typed: bool = False  # receiver is a known type: never match by method name alone
 
 
 @dataclass
@@ -110,6 +115,7 @@ class ParseResult:
     http: list[HttpCall] = field(default_factory=list)
     provides: list[str] = field(default_factory=list)  # package names, "npm:x" or "py:x"
     uses: list[str] = field(default_factory=list)
+    bases: dict[str, list[str]] = field(default_factory=dict)  # class qualname -> parent names
     error: str | None = None
 
 

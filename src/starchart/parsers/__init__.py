@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from starchart.model import ParseResult, SourceFile
-from starchart.parsers import javascript, python
+from starchart.parsers import javascript, markdown, python
 
 
 def parse(file: SourceFile) -> ParseResult:
-    parser = python if file.language == "python" else javascript
+    parser = {"python": python, "markdown": markdown}.get(file.language, javascript)
     try:
         return parser.parse(file)
     except Exception as exc:  # one bad file must not stop the run

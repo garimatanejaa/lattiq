@@ -42,10 +42,12 @@ def build_mcp(runtime) -> FastMCP:
         return await run(collect)
 
     @mcp.tool()
-    async def find_code(query: str, source: str | None = None, limit: int = 8) -> list[dict]:
-        """Search code by meaning, e.g. "where are refunds handled"."""
+    async def find_code(query: str, source: str | None = None, limit: int = 8,
+                        kind: str | None = None) -> list[dict]:
+        """Search code and markdown docs by meaning, e.g. "where are refunds handled".
+        `kind` narrows to "code" or "doc"."""
         return await run(lambda: search.find_code(
-            runtime.graph, runtime.vectors, runtime.embedder, query, source, limit))
+            runtime.graph, runtime.vectors, runtime.embedder, query, source, limit, kind))
 
     @mcp.tool()
     async def read_code(source: str, path: str, start: int = 1, end: int = 200) -> str:

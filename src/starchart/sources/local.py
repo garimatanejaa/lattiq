@@ -1,4 +1,4 @@
-"""A folder on disk. Only supported code files inside the root are ever read."""
+"""A folder on disk. Only supported code and markdown files inside the root are ever read."""
 from __future__ import annotations
 
 import fnmatch
@@ -15,6 +15,7 @@ LANGUAGES = {
     ".js": "javascript", ".jsx": "javascript", ".mjs": "javascript", ".cjs": "javascript",
     ".ts": "typescript",
     ".tsx": "tsx",
+    ".md": "markdown", ".mdx": "markdown",
 }
 SKIP_DIRS = {".git", "node_modules", "dist", "build", ".venv", "venv", "__pycache__", ".next", "coverage"}
 SECRET_PATTERNS = (".env*", "*.pem", "*.key", "*secret*.json", "*credential*.json")

@@ -76,6 +76,15 @@ class Endpoint:
 
 
 @dataclass
+class Section:
+    """A headed part of a document. Searchable, but not part of the call graph."""
+    title: str  # "Setup > Database", or the file path before the first heading
+    start: int
+    end: int
+    text: str
+
+
+@dataclass
 class ParseResult:
     file: SourceFile
     symbols: list[Symbol] = field(default_factory=list)
@@ -84,6 +93,7 @@ class ParseResult:
     routers: dict[str, str] = field(default_factory=dict)  # variable -> own prefix
     routes: list[Route] = field(default_factory=list)
     mounts: list[Mount] = field(default_factory=list)
+    sections: list[Section] = field(default_factory=list)
     error: str | None = None
 
 
@@ -95,3 +105,5 @@ class Chunk:
     start: int
     end: int
     text: str
+    kind: str = "code"  # code | doc
+    title: str = ""

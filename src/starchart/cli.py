@@ -52,6 +52,9 @@ def main(argv: list[str] | None = None) -> int:
     query.add_argument("query")
     query.add_argument("--source")
     commands.add_parser("serve", help="start the MCP server")
+    commands.add_parser("worker", help="run queued index jobs")
+    measure = commands.add_parser("bench", help="check answers against a questions file")
+    measure.add_argument("questions", type=Path)
     commands.add_parser("doctor", help="check config, folders and databases")
     args = parser.parse_args(argv)
 
@@ -70,6 +73,10 @@ def main(argv: list[str] | None = None) -> int:
             from starchart.server.mcp import build_app
 
             uvicorn.run(build_app(runtime), host=runtime.config.host, port=runtime.config.port)
+        elif args.command == "worker":
+            from starchart.worker import serve
+
+            serve(runtime.config.state_dir, runtime.pipeline)
         elif args.command == "index":
             names = [args.source] if args.source else list(runtime.sources)
             for name in names:
@@ -89,9 +96,19 @@ def main(argv: list[str] | None = None) -> int:
             hits = find_code(runtime.graph, runtime.vectors, runtime.embedder, args.query, args.source)
             for hit in hits:
                 print(f"{hit['source']}/{hit['path']}:{hit['start']}  ({hit['score']})")
+        elif args.command == "bench":
+            from starchart import bench
+
+            report = bench.run(runtime, args.questions)
+            for r in report["results"]:
+                print(f"{'ok  ' if not r['missing'] else 'MISS'} {r['tool']} {r['query']!r} "
+                      f"{r['seconds']}s {r['bytes']}B" + (f"  missing: {r['missing']}" if r["missing"] else ""))
+            print(f"found {report['found']}/{report['total']}, slowest {report['slowest_seconds']}s: "
+                  + ("PASS" if report["passed"] else "FAIL"))
+            return 0 if report["passed"] else 1
         elif args.command == "doctor":
             return doctor(runtime)
-    except (ConfigError, ValueError) as exc:
+    except (ConfigError, ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     return 0

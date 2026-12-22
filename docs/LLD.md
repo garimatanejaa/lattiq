@@ -161,7 +161,8 @@ flowchart TB
     d -- no --> z["unknown, keep the name only"]
 ```
 
-Calls between sources are phase 2.
+Links between sources are worked out at query time, so no index depends on another: an HTTP call
+whose method and path match another source's endpoint, or a manifest naming another source's package.
 
 ## 7. MCP tools
 
@@ -187,12 +188,12 @@ Calls between sources are phase 2.
 | `hotspots` | `source` | most depended-on symbols |
 | `cycles` | `source` | circular calls |
 | `summarize` | `source` | languages, endpoints, dependencies, hotspots |
-| `change_impact` | `diff` | affected callers and endpoints |
+| `change_impact` | `diff`, `source?`, `indexed=before` | affected callers and endpoints |
 | `risk_score` | `symbol` | 0-100 with reasons |
 | `dependencies` | `source` | sources it calls and is called by |
 | `changed_files` | `source` | files changed since last index |
 | `reindex` | `source` | job id; only configured sources |
-| `job_status` | `job_id` | queued, running, done or failed |
+| `job_status` | `job_id` | queued, running, done or failed, with result or error |
 
 **Prompts:** `review_change`, `trace_endpoint`, `map_dependencies`, `summarize_source`.
 

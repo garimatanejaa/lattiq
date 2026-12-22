@@ -117,9 +117,14 @@ class Neo4jGraphStore:
         """, source=source, snapshot=snapshot, name=name)
         return [r["symbol"] for r in rows]
 
+    def file_hashes(self, source: str, snapshot: str) -> dict[str, str]:
+        rows = self._run("MATCH (f:File {source: $source, snapshot: $snapshot}) RETURN f.path AS path, f.hash AS hash",
+                         source=source, snapshot=snapshot)
+        return {r["path"]: r["hash"] for r in rows}
+
     def all_symbols(self, source: str, snapshot: str) -> list[dict]:
         rows = self._run("MATCH (n:Symbol {source: $source, snapshot: $snapshot}) "
-                         "RETURN n {.id, .qualname, .kind, .path, .start} AS symbol", source=source, snapshot=snapshot)
+                         "RETURN n {.id, .qualname, .kind, .path, .start, .end, .doc_start} AS symbol", source=source, snapshot=snapshot)
         return [r["symbol"] for r in rows]
 
     def all_calls(self, source: str, snapshot: str) -> list[dict]:

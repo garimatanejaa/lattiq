@@ -1,0 +1,54 @@
+[[questions]]
+source = "fixture"
+tool = "find_code"
+query = "take money from a customer"
+expect = ["shop/payments.py"]
+
+[[questions]]
+source = "fixture"
+tool = "find_code"
+query = "what happens when a card is out of date"
+expect = ["shop/payments.py"]
+
+[[questions]]
+source = "fixture"
+tool = "find_code"
+query = "stop two people buying the same last item"
+expect = ["shop/stock.py"]
+
+[[questions]]
+source = "fixture"
+tool = "find_code"
+query = "alert the warehouse to restock"
+expect = ["shop/stock.py"]
+
+[[questions]]
+source = "fixture"
+tool = "find_code"
+query = "how long do customers have to get their money back"
+expect = ["README.md"]
+
+[[questions]]
+source = "fixture"
+tool = "find_code"
+query = "why are amounts stored as whole numbers"
+expect = ["shop/orders.py"]
+
+[[questions]]
+source = "fixture"
+tool = "who_calls"
+query = "check_expiry"
+expect = ["charge_card", "place_order"]
+
+[[questions]]
+source = "fixture"
+tool = "who_calls"
+query = "reserve"
+expect = ["place_order"]
+
+[[questions]]
+source = "fixture"
+tool = "calls_from"
+query = "place_order"
+expect = ["reserve", "order_total", "charge_card", "check_expiry"]
+

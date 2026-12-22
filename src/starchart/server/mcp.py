@@ -1,4 +1,4 @@
-"""MCP server. Read-only on the index."""
+"""MCP server. It never writes the index; `reindex` only queues a job for the worker."""
 from __future__ import annotations
 
 import hmac
@@ -9,9 +9,12 @@ import anyio
 from mcp.server.fastmcp import FastMCP
 
 from starchart.config import ConfigError
-from starchart.query import architecture
+from starchart.query import architecture, changes, impact
 from starchart.query import graph as graph_query
 from starchart.query import search
+from starchart.query.dependencies import dependencies as source_dependencies
+from starchart.server import prompts, status
+from starchart.worker import worker_running
 
 
 def is_loopback(host: str) -> bool:
@@ -92,11 +95,60 @@ def build_mcp(runtime) -> FastMCP:
         return await run(architecture.summarize, runtime.graph, source)
 
     @mcp.tool()
+    async def dependencies(source: str) -> dict:
+        """Other sources this one calls (HTTP, packages) and the ones that call it."""
+        return await run(source_dependencies, runtime.graph, source)
+
+    @mcp.tool()
+    async def change_impact(diff: str, source: str | None = None, depth: int = 3,
+                            indexed: str = "before") -> dict:
+        """What a change can break. `diff` is `git diff` output. `indexed` says whether the
+        index holds the code "before" the change (default) or "after" it."""
+        return await run(lambda: impact.change_impact(runtime.graph, diff, source, depth, indexed))
+
+    @mcp.tool()
+    async def risk_score(symbol: str, source: str | None = None) -> dict:
+        """How risky a function or method is to change, 0-100, with reasons."""
+        return await run(lambda: impact.risk_score(runtime.graph, symbol, source))
+
+    @mcp.tool()
+    async def changed_files(source: str) -> dict:
+        """Files added, modified or removed since the source was last indexed."""
+        return await run(changes.changed_files, runtime.graph, runtime.sources, source)
+
+    @mcp.tool()
+    async def reindex(source: str) -> dict:
+        """Queue a fresh index of a configured source. Check progress with job_status."""
+        def queue():
+            runtime.config.source(source)
+            return _with_note(runtime.jobs.add(source))
+        return await run(queue)
+
+    @mcp.tool()
+    async def job_status(job_id: str) -> dict:
+        """State of a reindex job: queued, running, done or failed."""
+        def look():
+            job = runtime.jobs.get(job_id)
+            if job is None:
+                raise ValueError(f"unknown job: {job_id}")
+            return _with_note(job)
+        return await run(look)
+
+    def _with_note(job: dict) -> dict:
+        if job["status"] == "queued" and not worker_running(runtime.config.state_dir):
+            return {**job, "note": "no worker is running, so this will wait; start `starchart worker`"}
+        return job
+
+    @mcp.tool()
     async def list_endpoints(source: str | None = None) -> dict:
         """HTTP endpoints found in the code, with their handlers."""
         return await run(graph_query.list_endpoints, runtime.graph, source)
 
+    prompts.register(mcp)
     return mcp
+
+
+OPEN_PATHS = ("/healthz", "/readyz")  # yes/no answers only
 
 
 class TokenAuth:
@@ -105,7 +157,7 @@ class TokenAuth:
         self.expected = f"Bearer {token}".encode()
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope.get("path") != "/healthz":
+        if scope["type"] == "http" and scope.get("path") not in OPEN_PATHS:
             given = dict(scope.get("headers", [])).get(b"authorization", b"")
             if not hmac.compare_digest(given, self.expected):
                 await send({"type": "http.response.start", "status": 401,
@@ -127,6 +179,19 @@ def build_app(runtime):
         from starlette.responses import PlainTextResponse
 
         return PlainTextResponse("ok")
+
+    @mcp.custom_route("/readyz", methods=["GET"])
+    async def readyz(_request):
+        from starlette.responses import JSONResponse
+
+        result = await anyio.to_thread.run_sync(status.readiness, runtime)
+        return JSONResponse(result, status_code=200 if result["ready"] else 503)
+
+    @mcp.custom_route("/status", methods=["GET"])
+    async def status_page(_request):
+        from starlette.responses import JSONResponse
+
+        return JSONResponse(await anyio.to_thread.run_sync(status.status, runtime))
 
     app = mcp.streamable_http_app()
     return TokenAuth(app, config.token) if config.token else app

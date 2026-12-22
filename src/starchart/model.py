@@ -78,6 +78,16 @@ class Endpoint:
 
 
 @dataclass
+class HttpCall:
+    """An HTTP request made by the code, to match against endpoints elsewhere."""
+    method: str
+    path: str  # normalised, "{}" for filled-in parts
+    url: str  # as written
+    line: int
+    caller_id: str
+
+
+@dataclass
 class Section:
     """A headed part of a document. Searchable, but not part of the call graph."""
     title: str  # "Setup > Database", or the file path before the first heading
@@ -97,6 +107,9 @@ class ParseResult:
     routes: list[Route] = field(default_factory=list)
     mounts: list[Mount] = field(default_factory=list)
     sections: list[Section] = field(default_factory=list)
+    http: list[HttpCall] = field(default_factory=list)
+    provides: list[str] = field(default_factory=list)  # package names, "npm:x" or "py:x"
+    uses: list[str] = field(default_factory=list)
     error: str | None = None
 
 

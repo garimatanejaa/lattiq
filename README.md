@@ -21,7 +21,15 @@ claude mcp add --transport http starchart http://127.0.0.1:8080/mcp \
 
 ## Tools
 
-`list_sources`, `find_code`, `read_code`, `who_calls`, `calls_from`, `find_path`, `explain_symbol`, `list_endpoints`, `hotspots`, `cycles`, `summarize`
+`list_sources`, `find_code`, `read_code`, `who_calls`, `calls_from`, `find_path`, `explain_symbol`, `list_endpoints`, `hotspots`, `cycles`, `summarize`, `change_impact`, `risk_score`, `changed_files`, `reindex`, `job_status`, `dependencies`.
+`reindex` needs the `worker` service (started by `docker compose up`).
+
+Prompts: `review_change`, `trace_endpoint`, `map_dependencies`, `summarize_source`.
+
+Status: `/healthz` (process up), `/readyz` (databases reachable), `/status` (per source; needs the token).
+
+Quality check: set `STARCHART_CODE_DIR` to `bench/fixture`, name the source `fixture`, index it, then
+`docker compose run --rm -v ./bench:/bench:ro server bench /bench/questions.toml`.
 
 ## Tests
 
@@ -43,4 +51,5 @@ Design: `docs/HLD.md`, `docs/LLD.md`.
 - Markdown is split by `#` headings and searchable (`find_code` with `kind="doc"`).
 - Comments above a function are searched with it. `package.json`, `pyproject.toml` and
   `requirements*.txt` are searchable with `kind="package"`. Other files are not indexed.
-- One snapshot per source; no calls across sources yet.
+- Links between sources (`dependencies`) come from HTTP calls with a literal path, matched on
+  method and path, and from package names in manifests. `find_path` stays within one source.

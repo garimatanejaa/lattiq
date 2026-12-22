@@ -3,8 +3,9 @@ from __future__ import annotations
 import tree_sitter_python
 from tree_sitter import Language, Parser
 
-from starchart.model import Import, Mount, ParseResult, RawCall, Route, SourceFile
+from starchart.model import HttpCall, Import, Mount, ParseResult, RawCall, Route, SourceFile
 from starchart.parsers.base import Builder, text
+from starchart.parsers.urls import CLIENT_NAMES, client_path
 
 LANGUAGE = Language(tree_sitter_python.language())
 HTTP = {"get", "post", "put", "patch", "delete", "head", "options"}
@@ -14,6 +15,24 @@ def _string(node) -> str | None:
     if node is None or node.type != "string":
         return None
     return "".join(text(c) for c in node.named_children if c.type == "string_content")
+
+
+def _url(node) -> str | None:
+    """A string or f-string, with `{}` for each filled-in part."""
+    if node is None or node.type != "string":
+        return None
+    return "".join("{}" if c.type == "interpolation" else text(c)
+                   for c in node.named_children if c.type in ("string_content", "interpolation"))
+
+
+def _http_call(call, target: str, caller_id: str, result: ParseResult) -> None:
+    receiver, _, method = target.rpartition(".")
+    if method not in HTTP or not CLIENT_NAMES.search(receiver) or receiver.split(".")[-1] in result.routers:
+        return
+    positional, keywords = _arguments(call)
+    url = _url(positional[0] if positional else keywords.get("url"))
+    if url is not None and (path := client_path(url)):
+        result.http.append(HttpCall(method.upper(), path, url, call.start_point[0] + 1, caller_id))
 
 
 def _docstring(node) -> str:
@@ -135,7 +154,9 @@ def parse(file: SourceFile) -> ParseResult:
             _include_router(node, result)
             target = text(node.child_by_field_name("function"))
             if target.replace(".", "").replace("_", "").isalnum():
-                result.calls.append(RawCall(owner or builder.module(root).id, target, node.start_point[0] + 1))
+                caller = owner or builder.module(root).id
+                result.calls.append(RawCall(caller, target, node.start_point[0] + 1))
+                _http_call(node, target, caller, result)
         if kind == "decorator":
             continue
         stack.extend((child, scope, scope_kind, owner) for child in reversed(node.named_children))

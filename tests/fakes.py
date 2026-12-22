@@ -53,6 +53,9 @@ class MemoryGraphStore:
         return [s for s in self.data[(source, snapshot)]["symbols"].values()
                 if name in (s["id"], s["qualname"], s["name"])][:20]
 
+    def file_hashes(self, source, snapshot):
+        return {f["path"]: f["hash"] for f in self.data[(source, snapshot)]["files"]}
+
     def all_symbols(self, source, snapshot):
         return list(self.data[(source, snapshot)]["symbols"].values())
 

@@ -1,14 +1,14 @@
-# Starchart: Low-Level Design
+# Lattiq: Low-Level Design
 
 Status: proposed. Detail is for phase 1; later phases are outlined.
 
 ## 1. Layout
 
 ```text
-starchart/
-├── src/starchart/
+lattiq/
+├── src/lattiq/
 │   ├── cli.py              commands
-│   ├── config.py           load and validate starchart.toml
+│   ├── config.py           load and validate lattiq.toml
 │   ├── model.py            File, Symbol, Call, Endpoint, Chunk
 │   ├── sources/            base.py, local.py, (github.py phase 5)
 │   ├── parsers/            base.py, python.py, javascript.py, routes.py
@@ -19,7 +19,7 @@ starchart/
 ├── tests/
 ├── Dockerfile
 ├── docker-compose.yml
-└── starchart.example.toml
+└── lattiq.example.toml
 ```
 
 ## 2. Config
@@ -199,7 +199,7 @@ whose method and path match another source's endpoint, or a manifest naming anot
 
 **Status pages:** `/healthz` (process up), `/readyz` (databases reachable), `/status` (last index, counts, errors per source; needs login off localhost).
 
-**Quality benchmarks:** a file of questions with expected answers per fixture repo. `starchart bench` reports the share found, response time and size, and fails under 90% found or over 2 s.
+**Quality benchmarks:** a file of questions with expected answers per fixture repo. `lattiq bench` reports the share found, response time and size, and fails under 90% found or over 2 s.
 
 Depth is capped at 6 and results at 200. An ambiguous `symbol` returns the candidates to choose from. `read_code` rejects any path outside the source root.
 

@@ -7,8 +7,8 @@ COPY src ./src
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates gcc libc6-dev \
  && pip install --no-cache-dir . \
  && apt-get purge -y --auto-remove gcc libc6-dev && rm -rf /var/lib/apt/lists/* \
- && python -c "from starchart.index.embed import FastEmbedder; FastEmbedder()" \
- && useradd --create-home starchart && mkdir /state && chown -R starchart /state /opt/models
-USER starchart
-ENTRYPOINT ["starchart"]
+ && python -c "from lattiq.index.embed import FastEmbedder; FastEmbedder()" \
+ && useradd --create-home lattiq && mkdir /state && chown -R lattiq /state /opt/models
+USER lattiq
+ENTRYPOINT ["lattiq"]
 CMD ["serve"]

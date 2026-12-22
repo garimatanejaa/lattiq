@@ -6,9 +6,9 @@ import pytest
 from starlette.testclient import TestClient
 
 from conftest import write
-from starchart import bench
-from starchart.jobs import JobQueue
-from starchart.server.mcp import build_app, build_mcp
+from lattiq import bench
+from lattiq.jobs import JobQueue
+from lattiq.server.mcp import build_app, build_mcp
 
 APP = "def save():\n    pass\ndef create():\n    save()\n"
 TOKEN = "t" * 32

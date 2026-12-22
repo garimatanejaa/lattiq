@@ -1,8 +1,8 @@
 import pytest
 
 from conftest import write
-from starchart.config import ConfigError, SourceConfig, load_config
-from starchart.sources.local import LocalSource
+from lattiq.config import ConfigError, SourceConfig, load_config
+from lattiq.sources.local import LocalSource
 
 
 def make(root, **kwargs):
@@ -35,7 +35,7 @@ def test_missing_folder(repo):
 
 
 def test_config(tmp_path, monkeypatch):
-    monkeypatch.delenv("STARCHART_HOST", raising=False)
+    monkeypatch.delenv("LATTIQ_HOST", raising=False)
     path = tmp_path / "c.toml"
     path.write_text('[[sources]]\nname="a"\npath="code"\n')
     config = load_config(path)

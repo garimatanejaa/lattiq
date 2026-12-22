@@ -2,10 +2,10 @@ import pytest
 from qdrant_client import QdrantClient
 
 from fakes import FakeEmbedder, MemoryGraphStore
-from starchart.config import SourceConfig
-from starchart.index.pipeline import Pipeline
-from starchart.sources.local import LocalSource
-from starchart.store.vectors import QdrantVectorStore
+from lattiq.config import SourceConfig
+from lattiq.index.pipeline import Pipeline
+from lattiq.sources.local import LocalSource
+from lattiq.store.vectors import QdrantVectorStore
 
 
 def write(root, files):

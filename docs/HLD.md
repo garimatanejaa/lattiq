@@ -1,4 +1,4 @@
-# Starchart: High-Level Design
+# Lattiq: High-Level Design
 
 Status: proposed, awaiting approval.
 
@@ -20,7 +20,7 @@ A server that indexes your code and lets AI agents ask questions about it over M
 ```mermaid
 flowchart LR
     user["Developer / AI agent<br/>Claude Code, Cursor"]
-    sc["Starchart"]
+    sc["Lattiq"]
     local["Local folders"]
     gh["GitHub org"]
     idp["Login provider<br/>any OIDC"]
@@ -38,9 +38,9 @@ GitHub and the login provider are optional. Phase 1 needs only a folder.
 ```mermaid
 flowchart TB
     client["MCP client"]
-    cli["starchart CLI"]
+    cli["lattiq CLI"]
 
-    subgraph app["Starchart image"]
+    subgraph app["Lattiq image"]
         server["server<br/>MCP tools, health"]
         worker["worker<br/>sync and index jobs"]
     end

@@ -1,7 +1,7 @@
 from conftest import write
-from starchart import parsers
-from starchart.model import SourceFile
-from starchart.query import search
+from lattiq import parsers
+from lattiq.model import SourceFile
+from lattiq.query import search
 
 GUIDE = """---
 name: guide

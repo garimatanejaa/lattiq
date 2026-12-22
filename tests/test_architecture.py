@@ -1,7 +1,7 @@
 import pytest
 
 from conftest import write
-from starchart.query import architecture
+from lattiq.query import architecture
 
 APP = """from fastapi import FastAPI
 app = FastAPI()

@@ -1,9 +1,9 @@
 import pytest
 
-from starchart import parsers
-from starchart.index.linker import link
-from starchart.model import SourceFile
-from starchart.sources.local import language_of
+from lattiq import parsers
+from lattiq.index.linker import link
+from lattiq.model import SourceFile
+from lattiq.sources.local import language_of
 
 
 def build(files):

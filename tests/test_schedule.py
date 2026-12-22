@@ -1,6 +1,6 @@
 from conftest import write
-from starchart.jobs import JobQueue
-from starchart.worker import tick
+from lattiq.jobs import JobQueue
+from lattiq.worker import tick
 
 
 class Sources(dict):

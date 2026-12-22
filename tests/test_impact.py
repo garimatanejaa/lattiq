@@ -1,7 +1,7 @@
 import pytest
 
 from conftest import write
-from starchart.query import impact
+from lattiq.query import impact
 
 APP = """from fastapi import FastAPI
 app = FastAPI()

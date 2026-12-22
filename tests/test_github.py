@@ -4,9 +4,9 @@ import httpx
 import pytest
 
 from conftest import write
-from starchart.config import ConfigError, SourceConfig, load_config
-from starchart.sources.github import GitHubSource, discover, git_env
-from starchart.sources.registry import SourceMap
+from lattiq.config import ConfigError, SourceConfig, load_config
+from lattiq.sources.github import GitHubSource, discover, git_env
+from lattiq.sources.registry import SourceMap
 
 TOKEN = "ghp_" + "x" * 36
 
@@ -30,7 +30,7 @@ def test_token_header_reaches_github_only():
 
 
 def config(tmp_path, text):
-    path = tmp_path / "starchart.toml"
+    path = tmp_path / "lattiq.toml"
     path.write_text(text)
     return load_config(path)
 
@@ -103,7 +103,7 @@ def repo(name, **extra):
 
 
 def test_discover_filters_and_uses_only_the_github_api(tmp_path):
-    from starchart.config import OrgConfig
+    from lattiq.config import OrgConfig
 
     seen = []
     pages = [[repo("api"), repo("old-web"), repo("copy", fork=True), repo("dead", archived=True)], [repo("..")]]

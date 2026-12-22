@@ -1,9 +1,9 @@
 import pytest
 
 from conftest import write
-from starchart.notes import NoteStore
-from starchart.query import screen
-from starchart.scan import rules
+from lattiq.notes import NoteStore
+from lattiq.query import screen
+from lattiq.scan import rules
 
 UI = {
     "web/Checkout.tsx": """export function Checkout({ name }) {
@@ -105,7 +105,7 @@ def test_notes(tmp_path):
     ("update keel to the latest version", False), ("delete the draft", False), ("insert coin here", False),
     ("update users set name = 1", True), ("delete from users", True), ("insert into users (id) values (1)", True)])
 def test_sentences_starting_with_a_verb_are_not_sql(text, is_sql):
-    from starchart.schema.access import looks_like_sql
+    from lattiq.schema.access import looks_like_sql
 
     assert looks_like_sql(text) is is_sql
 
@@ -136,8 +136,8 @@ def test_template_tags_around_text(repo, stack):
 def test_note_author_is_the_logged_in_person(tmp_path):
     from starlette.testclient import TestClient
 
-    from starchart.config import AuthConfig, Config, SourceConfig
-    from starchart.server.mcp import build_app
+    from lattiq.config import AuthConfig, Config, SourceConfig
+    from lattiq.server.mcp import build_app
 
     class Verifier:
         def verify(self, token):

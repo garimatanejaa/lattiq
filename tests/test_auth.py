@@ -6,9 +6,9 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from starlette.testclient import TestClient
 
-from starchart.config import AuthConfig, Config, ConfigError
-from starchart.server.auth import OidcVerifier
-from starchart.server.mcp import build_app
+from lattiq.config import AuthConfig, Config, ConfigError
+from lattiq.server.auth import OidcVerifier
+from lattiq.server.mcp import build_app
 
 ISSUER = "https://login.example"
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -30,13 +30,13 @@ class Provider:
 
 
 def token(key=KEY, kid="k1", algorithm="RS256", **claims):
-    body = {"iss": ISSUER, "aud": "starchart", "exp": time.time() + 60, "sub": "u1",
+    body = {"iss": ISSUER, "aud": "lattiq", "exp": time.time() + 60, "sub": "u1",
             "email": "a@acme.com", "email_verified": True, **claims}
     return jwt.encode({k: v for k, v in body.items() if v is not None}, key, algorithm=algorithm, headers={"kid": kid})
 
 
 def verifier(provider=None, **config):
-    return OidcVerifier(AuthConfig(ISSUER, "starchart", **config), provider or Provider())
+    return OidcVerifier(AuthConfig(ISSUER, "lattiq", **config), provider or Provider())
 
 
 def test_good_token():
@@ -47,7 +47,7 @@ def test_good_token():
     token(aud="other"), token(iss="https://evil.example"), token(exp=time.time() - 120), token(exp=None),
     token(key=OTHER), token(kid="unknown"), "not-a-token",
     token(key="a-shared-secret-of-enough-length-1234", algorithm="HS256"),
-    jwt.encode({"iss": ISSUER, "aud": "starchart", "exp": time.time() + 60}, None, algorithm="none")])
+    jwt.encode({"iss": ISSUER, "aud": "lattiq", "exp": time.time() + 60}, None, algorithm="none")])
 def test_bad_tokens(bad):
     assert verifier().verify(bad) is None
 
@@ -81,7 +81,7 @@ class Runtime:
 
 
 def test_server_accepts_login_or_static_token():
-    auth = AuthConfig(ISSUER, "starchart")
+    auth = AuthConfig(ISSUER, "lattiq")
     runtime = Runtime(host="0.0.0.0", auth=auth, token="t" * 32, public_url="https://code.acme.com")
     runtime.verifier = verifier()
     with TestClient(build_app(runtime)) as client:
@@ -97,6 +97,6 @@ def test_server_accepts_login_or_static_token():
 
 
 def test_login_alone_allows_an_open_address_and_nothing_does_not():
-    build_app(Runtime(host="0.0.0.0", auth=AuthConfig(ISSUER, "starchart")))
+    build_app(Runtime(host="0.0.0.0", auth=AuthConfig(ISSUER, "lattiq")))
     with pytest.raises(ConfigError):
         build_app(Runtime(host="0.0.0.0"))

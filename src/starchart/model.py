@@ -24,6 +24,8 @@ class Symbol:
     end: int
     signature: str
     unresolved: list[str] = field(default_factory=list)
+    doc: str = ""  # comment above and docstring
+    doc_start: int = 0  # first line including that comment
 
 
 @dataclass
@@ -82,6 +84,7 @@ class Section:
     start: int
     end: int
     text: str
+    kind: str = "doc"  # doc | package
 
 
 @dataclass
@@ -105,5 +108,5 @@ class Chunk:
     start: int
     end: int
     text: str
-    kind: str = "code"  # code | doc
+    kind: str = "code"  # code | doc | package
     title: str = ""

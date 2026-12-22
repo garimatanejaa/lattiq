@@ -14,7 +14,7 @@ from starchart.index.linker import Linked, link
 from starchart.model import Chunk, ParseResult, SourceFile
 from starchart.store.graph import batches
 
-FORMAT_VERSION = 3  # bump when parsing or linking changes, to force a re-index
+FORMAT_VERSION = 4  # bump when parsing or linking changes, to force a re-index
 CHUNK_LINES = 80
 
 
@@ -39,15 +39,16 @@ def make_chunks(files: list[SourceFile], linked: Linked) -> list[Chunk]:
     for symbol in linked.symbols:
         if symbol.kind == "module":
             continue  # would repeat the whole file
-        body = lines[symbol.path][symbol.start - 1 : symbol.end]
+        first = symbol.doc_start or symbol.start
+        body = lines[symbol.path][first - 1 : symbol.end]
         for offset in range(0, len(body), CHUNK_LINES):
             part = body[offset : offset + CHUNK_LINES]
             chunks.append(Chunk(
                 id=f"{symbol.id}:{offset}",
                 symbol_id=symbol.id,
                 path=symbol.path,
-                start=symbol.start + offset,
-                end=symbol.start + offset + len(part) - 1,
+                start=first + offset,
+                end=first + offset + len(part) - 1,
                 text="\n".join(part),
             ))
     return chunks
@@ -58,16 +59,18 @@ def make_doc_chunks(results: list[ParseResult]) -> list[Chunk]:
     for result in results:
         for number, section in enumerate(result.sections):
             body = section.text.split("\n")
+            # a package list is generated, so its lines do not map to the file
+            mapped = section.kind == "doc"
             for offset in range(0, len(body), CHUNK_LINES):
                 part = body[offset : offset + CHUNK_LINES]
                 chunks.append(Chunk(
                     id=f"{result.file.path}#{number}:{offset}",
                     symbol_id="",
                     path=result.file.path,
-                    start=section.start + offset,
-                    end=section.start + offset + len(part) - 1,
+                    start=section.start + offset if mapped else section.start,
+                    end=section.start + offset + len(part) - 1 if mapped else section.end,
                     text="\n".join(part),
-                    kind="doc",
+                    kind=section.kind,
                     title=section.title,
                 ))
     return chunks

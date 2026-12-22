@@ -45,7 +45,7 @@ def build_mcp(runtime) -> FastMCP:
     async def find_code(query: str, source: str | None = None, limit: int = 8,
                         kind: str | None = None) -> list[dict]:
         """Search code and markdown docs by meaning, e.g. "where are refunds handled".
-        `kind` narrows to "code" or "doc"."""
+        `kind` narrows to "code", "doc" or "package" (dependency lists)."""
         return await run(lambda: search.find_code(
             runtime.graph, runtime.vectors, runtime.embedder, query, source, limit, kind))
 

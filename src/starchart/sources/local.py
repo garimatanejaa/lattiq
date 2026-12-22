@@ -55,6 +55,9 @@ def _load(path: Path) -> str:
     return content
 
 
+TRANSLATION_DIRS = {"locales", "locale", "i18n", "l10n", "lang", "translations", "messages"}
+
+
 class LocalSource:
     repo = ""  # set for GitHub sources
 
@@ -110,6 +113,19 @@ class LocalSource:
                     content=content,
                     hash=hashlib.sha256(content.encode("utf-8")).hexdigest(),
                 )
+
+    def translations(self) -> Iterator[tuple[str, str]]:
+        """(path, content) of UI files that are not indexed: HTML, *.arb, JSON in a locale folder."""
+        root = self._check_root()
+        for folder, dirs, names in os.walk(root, followlinks=False):
+            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+            for name in sorted(names):
+                path = Path(folder) / name
+                rel = path.relative_to(root).as_posix()
+                wanted = name.endswith((".arb", ".html")) or (
+                    name.endswith(".json") and TRANSLATION_DIRS & set(rel.lower().split("/")[:-1]))
+                if wanted and not self._excluded(rel) and not path.is_symlink() and path.stat().st_size <= MAX_BYTES:
+                    yield rel, path.read_text(encoding="utf-8", errors="replace")
 
     def read(self, rel: str, start: int, end: int) -> str:
         root = self._check_root()

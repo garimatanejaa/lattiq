@@ -47,6 +47,12 @@ class Runtime:
 
         return JobQueue(self.config.state_dir)
 
+    @cached_property
+    def notes(self):
+        from starchart.notes import NoteStore
+
+        return NoteStore(self.config.state_dir)
+
     def pipeline(self, grace_seconds: float = 60):
         from starchart.index.pipeline import Pipeline
 

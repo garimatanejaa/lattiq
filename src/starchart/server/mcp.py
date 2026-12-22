@@ -9,7 +9,7 @@ import anyio
 from mcp.server.fastmcp import FastMCP
 
 from starchart.config import ConfigError
-from starchart.query import architecture, changes, impact
+from starchart.query import architecture, changes, impact, tables
 from starchart.query import graph as graph_query
 from starchart.query import search
 from starchart.query.dependencies import dependencies as source_dependencies
@@ -49,7 +49,7 @@ def build_mcp(runtime) -> FastMCP:
     async def find_code(query: str, source: str | None = None, limit: int = 8,
                         kind: str | None = None) -> list[dict]:
         """Search code and markdown docs by meaning, e.g. "where are refunds handled".
-        `kind` narrows to "code", "doc" or "package" (dependency lists)."""
+        `kind` narrows to "code", "doc", "package" (dependency lists) or "schema" (table definitions)."""
         return await run(lambda: search.find_code(
             runtime.graph, runtime.vectors, runtime.embedder, query, source, limit, kind))
 
@@ -93,6 +93,16 @@ def build_mcp(runtime) -> FastMCP:
     async def summarize(source: str) -> dict:
         """Overview of one source: languages, endpoints, libraries, hotspots, cycle count."""
         return await run(architecture.summarize, runtime.graph, source)
+
+    @mcp.tool()
+    async def list_tables(source: str) -> dict:
+        """Database tables from the source's SQL files, with how often code reads and writes each."""
+        return await run(tables.list_tables, runtime.graph, source)
+
+    @mcp.tool()
+    async def describe_table(source: str, table: str) -> dict:
+        """One table: columns, migrations that shaped it, code that reads or writes it, endpoints."""
+        return await run(tables.describe_table, runtime.graph, source, table)
 
     @mcp.tool()
     async def dependencies(source: str) -> dict:

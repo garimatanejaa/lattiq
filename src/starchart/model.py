@@ -99,7 +99,7 @@ class Section:
     start: int
     end: int
     text: str
-    kind: str = "doc"  # doc | package
+    kind: str = "doc"  # doc | package | schema
 
 
 @dataclass
@@ -127,5 +127,5 @@ class Chunk:
     start: int
     end: int
     text: str
-    kind: str = "code"  # code | doc | package
+    kind: str = "code"  # code | doc | package | schema
     title: str = ""

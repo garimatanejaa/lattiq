@@ -169,6 +169,9 @@ def explain_symbol(graph, symbol: str, source: str | None = None) -> dict:
         "called_by": [c for c in callers if c["depth"] == 1],
         "calls": callees,
         "unresolved": found.get("unresolved", []),
+        "tables": [{"table": t, "mode": m} for t, m in sorted(
+            {(a["table"], a["mode"]) for a in graph.sources()[name].get("table_access", [])
+             if a["symbol_id"] == found["id"]})],
         "endpoints": graph.endpoints(name, snapshot, sorted(seen)),
         "truncated": callers_cut or callees_cut,
     }

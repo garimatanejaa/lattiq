@@ -13,11 +13,14 @@ from pathlib import Path
 from starchart import parsers
 from starchart.index.linker import Linked, link
 from starchart.model import Chunk, ParseResult, SourceFile
+from starchart.schema.access import find_access
+from starchart.schema.replay import replay
 from starchart.store.graph import batches
 
-FORMAT_VERSION = 9  # bump when parsing or linking changes, to force a re-index
+FORMAT_VERSION = 10  # bump when parsing or linking changes, to force a re-index
 CHUNK_LINES = 80
 MAX_HTTP_CALLS = 2000
+MAX_TABLE_ACCESS = 5000
 
 
 class IndexError_(Exception):
@@ -66,7 +69,7 @@ def make_doc_chunks(results: list[ParseResult]) -> list[Chunk]:
         for number, section in enumerate(result.sections):
             body = section.text.split("\n")
             # a package list is generated, so its lines do not map to the file
-            mapped = section.kind == "doc"
+            mapped = section.kind != "package"
             for offset in range(0, len(body), CHUNK_LINES):
                 part = body[offset : offset + CHUNK_LINES]
                 chunks.append(Chunk(
@@ -146,6 +149,7 @@ class Pipeline:
         results = [parsers.parse(f) for f in files]
         failed = {r.file.path: r.error for r in results if r.error}
         linked = link(results)
+        tables = replay({f.path: f.content for f in files if f.language == "sql"})
         chunks = make_chunks(files, linked) + make_doc_chunks(results)
         counts = {
             "files": len(files),
@@ -175,6 +179,8 @@ class Pipeline:
                     for r in results for section in r.sections if section.kind == "package"
                 },
                 "http_calls": http_calls(results),
+                "tables": tables,
+                "table_access": find_access(results, tables)[:MAX_TABLE_ACCESS],
                 "provides": sorted({p for r in results for p in r.provides}),
                 "uses": sorted({u for r in results for u in r.uses}),
                 **counts,

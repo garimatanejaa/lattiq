@@ -228,7 +228,7 @@ Depth is capped at 6 and results at 200. An ambiguous `symbol` returns the candi
 |---|---|
 | 2 | `parsers/docs.py` (docs, comments, package files), `query/impact.py`, `query/risk.py`, `query/architecture.py`, `server/prompts.py`, `server/status.py`, `jobs.py` (SQLite queue), `worker.py`, `bench/` |
 | 3 | `parsers/java.py`, `go.py`, `dart.py` |
-| 4 | `schema/` for migration replay and table access |
+| 4 | `schema/` for migration replay and table access; tools `list_tables`, `describe_table` |
 | 5 | `sources/github.py`, `server/auth.py`, scheduled re-index |
 | 6 | `vision/`, `notes/`, `scan/` |
 

@@ -8,6 +8,10 @@ from dataclasses import dataclass
 from starchart.model import Call, Endpoint, ParseResult, Symbol
 
 JS_SUFFIXES = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+# Calls on these go to the language, never to indexed code.
+BUILTIN_OBJECTS = {"JSON", "Math", "Object", "Array", "Number", "String", "Date", "Promise",
+                   "Reflect", "console", "process"}
+ALIAS_PREFIXES = (".", "@/", "~/", "#")  # relative imports and common path aliases
 
 
 @dataclass
@@ -22,10 +26,15 @@ class _Index:
         self.files = {r.file.path: r for r in results}
         self.by_name: dict[str, list[Symbol]] = defaultdict(list)
         self.top: dict[tuple[str, str], list[Symbol]] = defaultdict(list)
+        # folder and file names, to tell this source's modules from libraries
+        self.parts = {part for path in self.files for part in posixpath.splitext(path)[0].split("/")}
         for result in results:
+            kinds = {s.qualname: s.kind for s in result.symbols}
             for symbol in result.symbols:
-                self.by_name[symbol.name].append(symbol)
                 self.top[(result.file.path, symbol.qualname)].append(symbol)
+                # a helper nested inside a function cannot be called from elsewhere
+                if kinds.get(symbol.qualname.rpartition(".")[0]) not in ("function", "method"):
+                    self.by_name[symbol.name].append(symbol)
 
     def module_file(self, importer: ParseResult, module: str) -> str | None:
         """The file a module string refers to, if it is inside this source."""
@@ -75,6 +84,17 @@ class _Index:
             return path, f"{item.name}.{rest}" if rest else item.name
         return None
 
+    def is_external(self, result: ParseResult, target: str) -> bool:
+        first = target.split(".")[0]
+        if "." in target and first in BUILTIN_OBJECTS:
+            return True
+        for item in result.imports:
+            if first != item.local.split(".")[0] or item.module.startswith(ALIAS_PREFIXES):
+                continue
+            separator = "." if result.file.language == "python" else "/"
+            return item.module.split(separator)[0] not in self.parts
+        return False
+
     def resolve(self, result: ParseResult, target: str, caller: Symbol | None) -> tuple[Symbol | None, str]:
         path = result.file.path
         head, _, last = target.rpartition(".")
@@ -106,7 +126,11 @@ class _Index:
             if found:
                 return found[0], "exact"
 
+        if self.is_external(result, target):
+            return None, "unknown"
         named = self.by_name.get(last, [])
+        if not head:  # a bare call cannot mean a method
+            named = [s for s in named if s.kind != "method"]
         if len(named) == 1:
             return named[0], "likely"
         return None, "unknown"

@@ -94,3 +94,81 @@ def list_endpoints(graph, source: str | None = None) -> dict:
         for endpoint in graph.endpoints(name, snapshot)
     ]
     return {"endpoints": items[:MAX_RESULTS], "truncated": len(items) > MAX_RESULTS}
+
+
+MAX_PATH_STEPS = 8
+MAX_VISITED = 5000
+
+
+def _shortest(graph, source: str, snapshot: str, start: dict, goal: dict):
+    """(steps from start to goal or None, whether the search was cut short)."""
+    came_from: dict[str, tuple | None] = {start["id"]: None}
+    symbols = {start["id"]: start}
+    frontier = [start["id"]]
+    for _ in range(MAX_PATH_STEPS):
+        if goal["id"] in came_from or not frontier:
+            break
+        if len(came_from) > MAX_VISITED:
+            return None, True
+        next_frontier = []
+        for row in graph.neighbors(source, snapshot, frontier, "out"):
+            found = row["symbol"]["id"]
+            if found not in came_from:
+                came_from[found] = (row["origin"], row["line"], row["certainty"])
+                symbols[found] = row["symbol"]
+                next_frontier.append(found)
+        frontier = next_frontier
+    if goal["id"] not in came_from:
+        return None, False
+
+    steps, current = [], goal["id"]
+    while current is not None:
+        step = _view(source, symbols[current])
+        link = came_from[current]
+        if link:
+            step["call_line"], step["certainty"] = link[1], link[2]  # line is in the previous step
+        steps.append(step)
+        current = link[0] if link else None
+    return steps[::-1], False
+
+
+def find_path(graph, from_symbol: str, to_symbol: str, source: str | None = None) -> dict:
+    ends = []
+    for argument, value in (("from_symbol", from_symbol), ("to_symbol", to_symbol)):
+        match, problem = _locate(graph, value, source)
+        if problem:
+            return {"argument": argument, **problem}
+        ends.append(match)
+    (name, snapshot, start), (other, other_snapshot, goal) = ends
+    if name != other:
+        return {"path": [], "note": "calls between different sources are not linked yet"}
+    steps, truncated = _shortest(graph, name, snapshot, start, goal)
+    if steps:
+        return {"path": steps}
+    note = f"no call path within {MAX_PATH_STEPS} steps"
+    if truncated:
+        note = "search stopped: too many symbols to follow"
+    elif _shortest(graph, name, snapshot, goal, start)[0]:
+        note += f"; there is one the other way, from {goal['qualname']} to {start['qualname']}"
+    return {"path": [], "note": note}
+
+
+def explain_symbol(graph, symbol: str, source: str | None = None) -> dict:
+    match, problem = _locate(graph, symbol, source)
+    if problem:
+        return problem
+    name, snapshot, found = match
+    callers, callers_cut, seen = _walk(graph, name, snapshot, found, "in", MAX_DEPTH)
+    callees, callees_cut, _ = _walk(graph, name, snapshot, found, "out", 1)
+    return {
+        **_view(name, found),
+        "kind": found["kind"],
+        "end_line": found["end"],
+        "signature": found["signature"],
+        "comment": found.get("doc", ""),
+        "called_by": [c for c in callers if c["depth"] == 1],
+        "calls": callees,
+        "unresolved": found.get("unresolved", []),
+        "endpoints": graph.endpoints(name, snapshot, sorted(seen)),
+        "truncated": callers_cut or callees_cut,
+    }

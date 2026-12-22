@@ -21,7 +21,9 @@ LINE_RULES = [
     ("tls-off", "high", "certificate checking is switched off",
      re.compile(r"verify\s*=\s*False|rejectUnauthorized\s*:\s*false|InsecureSkipVerify\s*:\s*true|badCertificateCallback\s*=|NODE_TLS_REJECT_UNAUTHORIZED")),
     ("shell", "medium", "runs through a shell; input in the command can run other commands",
-     re.compile(r"shell\s*=\s*True|os\.system\(|os\.popen\(|\bexecSync\(\s*`[^`]*\$\{|\bexec\(\s*`[^`]*\$\{")),
+     re.compile(r"shell\s*=\s*True|\bshell\s*:\s*true|runInShell\s*:\s*true|os\.system\(|os\.popen\("
+                r"|\bexecSync\(\s*`[^`]*\$\{|\bexec\(\s*`[^`]*\$\{"
+                r"""|["'](?:/bin/)?(?:ba|z)?sh["']\s*,\s*\[?\s*["']-c["']""")),
     ("eval", "medium", "evaluates text as code", re.compile(r"(?<![\w.])eval\(|new Function\(")),
     ("unsafe-load", "medium", "loading untrusted data this way can run code",
      re.compile(r"pickle\.loads?\(|yaml\.load\((?![^)]*Safe)|yaml\.unsafe_load\(")),

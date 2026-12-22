@@ -166,3 +166,14 @@ def test_note_author_is_the_logged_in_person(tmp_path):
         assert authors == {"by ann": "ann@acme.com", "by bob": "bob@acme.com"}
         bobs = next(n["id"] for n in Runtime.notes.find("app") if n["author"].startswith("bob"))
         assert "no note of yours" in call("ann", "delete_note", {"note_id": bobs}).text
+
+
+@pytest.mark.parametrize("language,line", [
+    ("typescript", "spawnSync(command, { cwd, shell: true })"),
+    ("javascript", "spawn('sh', ['-c', cmd])"),
+    ("go", 'exec.Command("bash", "-c", input)'),
+    ("java", 'new ProcessBuilder("sh", "-c", cmd)'),
+    ("dart", "Process.run(cmd, [], runInShell: true);"),
+])
+def test_shell_use_in_other_languages(language, line):
+    assert [r[0] for r in rules._check(line, language)] == ["shell"]

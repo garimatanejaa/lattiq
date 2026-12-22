@@ -51,3 +51,5 @@ def test_contract(store):
         if isinstance(store, Neo4jGraphStore):
             store._run("MATCH (s:Source {name: $name}) DELETE s", name=source)
     assert store.snapshots(source) == set()
+    store.deactivate(source)
+    assert source not in store.sources()

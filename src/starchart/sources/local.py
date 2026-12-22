@@ -56,6 +56,8 @@ def _load(path: Path) -> str:
 
 
 class LocalSource:
+    repo = ""  # set for GitHub sources
+
     def __init__(self, config: SourceConfig):
         self.name = config.name
         self.root = Path(config.path)
@@ -87,6 +89,9 @@ class LocalSource:
             and path.is_file()
             and path.stat().st_size <= MAX_BYTES
         )
+
+    def sync(self) -> None:
+        """Bring the folder up to date. A local folder already is."""
 
     def files(self) -> Iterator[SourceFile]:
         root = self._check_root()

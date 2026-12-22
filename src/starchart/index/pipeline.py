@@ -121,12 +121,20 @@ class Pipeline:
         self.vectors.delete(source, snapshot)
         self.graph.delete(source, snapshot)
 
+    def remove(self, name: str) -> None:
+        """Forget a source: nothing of it can be searched afterwards."""
+        with index_lock(self.state_dir):
+            self.graph.deactivate(name)
+            for snapshot in self.graph.snapshots(name):
+                self._drop(name, snapshot)
+
     def run(self, name: str, force: bool = False) -> RunReport:
         with index_lock(self.state_dir):
             return self._run(name, force)
 
     def _run(self, name: str, force: bool) -> RunReport:
         source = self.sources[name]
+        source.sync()
         files = list(source.files())  # raises if the folder is missing
         self.graph.ensure_schema()
         current = self.graph.sources().get(name)

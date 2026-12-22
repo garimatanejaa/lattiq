@@ -43,7 +43,9 @@ services:
     depends_on:
       neo4j: { condition: service_healthy }
       qdrant: { condition: service_started }
-    environment: *app_environment
+    environment:
+      <<: *app_environment
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}  # only the worker talks to GitHub
     volumes: *code_volumes
     restart: unless-stopped
 

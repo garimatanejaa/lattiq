@@ -35,7 +35,9 @@ def init(folder: Path) -> list[str]:
         with os.fdopen(handle, "w") as out:
             out.write(f"NEO4J_PASSWORD={secrets.token_urlsafe(24)}\n"
                       f"STARCHART_TOKEN={secrets.token_urlsafe(32)}\n"
-                      "STARCHART_CODE_DIR=/absolute/path/to/your/code\n")
+                      "STARCHART_CODE_DIR=/absolute/path/to/your/code\n"
+                      "# read-only token, only for private GitHub repositories\n"
+                      "GITHUB_TOKEN=\n")
         made.append(str(env))
     return made
 
@@ -76,11 +78,13 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "worker":
             from starchart.worker import serve
 
-            serve(runtime.config.state_dir, runtime.pipeline)
+            serve(runtime.config.state_dir, runtime.pipeline, runtime.sources, runtime.config.schedule_minutes)
         elif args.command == "index":
+            if runtime.config.orgs:
+                runtime.sources.refresh_discovered()
             names = [args.source] if args.source else list(runtime.sources)
             for name in names:
-                runtime.config.source(name)
+                runtime.source(name)
             pipeline = runtime.pipeline()
             failed = False
             for name in names:
@@ -115,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def doctor(runtime) -> int:
-    checks = [(f"source {name}", lambda s=source: s.root.is_dir() or f"folder not found: {s.root}")
+    checks = [(f"source {name}", lambda s=source: bool(s.repo) or s.root.is_dir() or f"folder not found: {s.root}")
               for name, source in runtime.sources.items()]
     checks += [
         ("neo4j", lambda: runtime.graph.sources() is not None),

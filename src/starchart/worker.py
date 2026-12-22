@@ -56,7 +56,24 @@ def run_next(queue: JobQueue, pipeline) -> bool:
     return True
 
 
-def serve(state_dir: Path, make_pipeline, poll_seconds: float = 2) -> None:
+def tick(queue: JobQueue, pipeline, sources) -> None:
+    """One scheduled round: look for new and departed repositories, then re-index everything."""
+    try:
+        gone = sources.refresh_discovered()
+    except Exception:
+        log.exception("could not list GitHub repositories; keeping what we have")
+        gone = []
+    for name in gone:
+        try:
+            pipeline.remove(name)
+            log.info("removed %s: no longer in GitHub", name)
+        except Exception:
+            log.exception("could not remove %s", name)
+    for name in sources:
+        queue.add(name)
+
+
+def serve(state_dir: Path, make_pipeline, sources=None, every_minutes: int = 0, poll_seconds: float = 2) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     logging.getLogger("neo4j.notifications").setLevel(logging.WARNING)  # "already exists" on every run
     queue = JobQueue(state_dir)
@@ -64,6 +81,10 @@ def serve(state_dir: Path, make_pipeline, poll_seconds: float = 2) -> None:
         queue.fail_interrupted()
         pipeline = make_pipeline()
         log.info("worker ready")
+        next_round = time.monotonic()
         while True:
+            if every_minutes and time.monotonic() >= next_round:
+                tick(queue, pipeline, sources)
+                next_round = time.monotonic() + every_minutes * 60
             if not run_next(queue, pipeline):
                 time.sleep(poll_seconds)

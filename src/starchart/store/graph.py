@@ -87,6 +87,9 @@ class Neo4jGraphStore:
             SET s.snapshot = $snapshot, s.info = $info, s.indexed_at = $now
         """, source=source, snapshot=snapshot, info=json.dumps(info), now=int(time.time()))
 
+    def deactivate(self, source: str) -> None:
+        self._run("MATCH (s:Source {name: $source}) DETACH DELETE s", source=source)
+
     def sources(self) -> dict[str, dict]:
         """Indexed sources only: name -> {snapshot, indexed_at, ...info}."""
         rows = self._run("MATCH (s:Source) WHERE s.snapshot IS NOT NULL "

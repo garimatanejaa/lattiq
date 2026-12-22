@@ -40,6 +40,9 @@ class MemoryGraphStore:
     def activate(self, source, snapshot, info):
         self.active[source] = {**info, "snapshot": snapshot, "indexed_at": int(time.time())}
 
+    def deactivate(self, source):
+        self.active.pop(source, None)
+
     def sources(self):
         return dict(self.active)
 

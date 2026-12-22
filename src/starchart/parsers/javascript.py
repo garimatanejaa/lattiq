@@ -7,8 +7,9 @@ import tree_sitter_javascript
 import tree_sitter_typescript
 from tree_sitter import Language, Parser
 
-from starchart.model import Import, Mount, ParseResult, RawCall, Route, SourceFile
+from starchart.model import HttpCall, Import, Mount, ParseResult, RawCall, Route, SourceFile
 from starchart.parsers.base import Builder, text, walk
+from starchart.parsers.urls import CLIENT_NAMES, client_path
 
 LANGUAGES = {
     "javascript": Language(tree_sitter_javascript.language()),
@@ -33,6 +34,36 @@ def _string(node) -> str | None:
 def _args(call) -> list:
     args = call.child_by_field_name("arguments")
     return [c for c in args.named_children if c.type != "comment"] if args else []
+
+
+def _url(node) -> str | None:
+    if node is None or node.type not in ("string", "template_string"):
+        return None
+    return re.sub(r"\$\{[^}]*\}", "{}", text(node)[1:-1])
+
+
+def _method_option(node) -> str:
+    """The `method` of a fetch options object; GET when absent."""
+    for pair in node.named_children if node is not None and node.type == "object" else []:
+        if pair.type == "pair" and text(pair.child_by_field_name("key")).strip("'\"") == "method":
+            return (_string(pair.child_by_field_name("value")) or "").upper()
+    return "GET"
+
+
+def _http_call(call, target: str, caller_id: str, result: ParseResult) -> None:
+    args = _args(call)
+    if not args or any(a.type in FUNCTION_VALUES for a in args[1:]):
+        return  # a handler argument means this declares a route
+    if target == "fetch":
+        method = _method_option(args[1] if len(args) > 1 else None)
+    else:
+        receiver, _, name = target.rpartition(".")
+        if name not in HTTP - {"all"} or not CLIENT_NAMES.search(receiver) or receiver in result.routers:
+            return
+        method = name.upper()
+    url = _url(args[0])
+    if method and url is not None and (path := client_path(url)):
+        result.http.append(HttpCall(method, path, url, call.start_point[0] + 1, caller_id))
 
 
 def _require(node) -> str | None:
@@ -158,7 +189,10 @@ def parse(file: SourceFile) -> ParseResult:
             if kind == "call_expression":
                 route(node)
             if target != "require" and CALLEE.match(target):
-                result.calls.append(RawCall(owner or builder.module(root).id, target.replace("?.", "."), node.start_point[0] + 1))
+                caller = owner or builder.module(root).id
+                result.calls.append(RawCall(caller, target.replace("?.", "."), node.start_point[0] + 1))
+                if kind == "call_expression":
+                    _http_call(node, target.replace("?.", "."), caller, result)
         elif kind in ("jsx_opening_element", "jsx_self_closing_element"):
             tag = text(node.child_by_field_name("name"))
             if tag[:1].isupper():

@@ -15,12 +15,17 @@ from starchart.index.linker import Linked, link
 from starchart.model import Chunk, ParseResult, SourceFile
 from starchart.store.graph import batches
 
-FORMAT_VERSION = 7  # bump when parsing or linking changes, to force a re-index
+FORMAT_VERSION = 8  # bump when parsing or linking changes, to force a re-index
 CHUNK_LINES = 80
+MAX_HTTP_CALLS = 2000
 
 
 class IndexError_(Exception):
     pass
+
+
+class IndexBusy(IndexError_):
+    """Another run holds the index lock."""
 
 
 @dataclass
@@ -77,6 +82,15 @@ def make_doc_chunks(results: list[ParseResult]) -> list[Chunk]:
     return chunks
 
 
+def http_calls(results: list[ParseResult]) -> list[dict]:
+    found = []
+    for result in results:
+        names = {s.id: s.qualname for s in result.symbols}
+        found += [{"method": c.method, "path": c.path, "url": c.url, "file": result.file.path,
+                   "line": c.line, "caller": names.get(c.caller_id, "<module>")} for c in result.http]
+    return found[:MAX_HTTP_CALLS]
+
+
 @contextmanager
 def index_lock(state_dir: Path):
     state_dir.mkdir(parents=True, exist_ok=True)
@@ -84,7 +98,7 @@ def index_lock(state_dir: Path):
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise IndexError_("another indexing run is in progress") from None
+            raise IndexBusy("another indexing run is in progress") from None
         try:
             yield
         finally:
@@ -160,6 +174,9 @@ class Pipeline:
                     r.file.path: section.text
                     for r in results for section in r.sections if section.kind == "package"
                 },
+                "http_calls": http_calls(results),
+                "provides": sorted({p for r in results for p in r.provides}),
+                "uses": sorted({u for r in results for u in r.uses}),
                 **counts,
             })
         except BaseException:

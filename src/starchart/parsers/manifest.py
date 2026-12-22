@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 
 from starchart.model import ParseResult, Section, SourceFile
@@ -32,11 +33,27 @@ def _requirements(text: str) -> tuple[str, dict[str, list[str]]]:
     return "", {"dependencies": [x for x in lines if x and not x.startswith(("#", "-"))]}
 
 
+def _key(ecosystem: str, name: str) -> str:
+    if ecosystem == "py":  # Python treats these spellings as one package
+        name = re.sub(r"[-_.]+", "-", name).lower()
+    return f"{ecosystem}:{name}"
+
+
+def _requirement_name(item: str) -> str | None:
+    found = None if "://" in item else re.match(r"\s*(@?[A-Za-z0-9_./-]+)", item)
+    return found[1] if found else None
+
+
 def parse(file: SourceFile) -> ParseResult:
     result = ParseResult(file)
     name = file.path.rsplit("/", 1)[-1]
     read = {"package.json": _package_json, "pyproject.toml": _pyproject}.get(name, _requirements)
     title, groups = read(file.content)
+    ecosystem = "npm" if name == "package.json" else "py"
+    if own := title.split(" ")[0]:
+        result.provides.append(_key(ecosystem, own))
+    result.uses += [_key(ecosystem, found) for items in groups.values()
+                    for item in items if (found := _requirement_name(item))]
     lines = [f"package {title.strip()}".strip()]
     for group, items in groups.items():
         if items:

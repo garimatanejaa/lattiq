@@ -40,7 +40,9 @@ def test_contract(store):
         assert [r["symbol"]["id"] for r in store.neighbors(source, snapshot, ["a"], "out")] == ["b"]
         assert [e["handler"] for e in store.endpoints(source, snapshot, ["a"])] == ["a"]
         assert len(store.endpoints(source, snapshot)) == 2
+        assert store.file_hashes(source, snapshot) and all(store.file_hashes(source, snapshot).values())
         assert sorted(s["id"] for s in store.all_symbols(source, snapshot)) == ["a", "b"]
+        assert all({"end", "doc_start"} <= set(s) for s in store.all_symbols(source, snapshot))
         assert [(c["caller_id"], c["callee_id"], c["certainty"])
                 for c in store.all_calls(source, snapshot)] == [("a", "b", "exact")]
         assert store.snapshots(source) == {snapshot}

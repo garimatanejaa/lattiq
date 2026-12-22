@@ -141,7 +141,7 @@ def find_path(graph, from_symbol: str, to_symbol: str, source: str | None = None
         ends.append(match)
     (name, snapshot, start), (other, other_snapshot, goal) = ends
     if name != other:
-        return {"path": [], "note": "calls between different sources are not linked yet"}
+        return {"path": [], "note": "find_path stays within one source; use dependencies for links between sources"}
     steps, truncated = _shortest(graph, name, snapshot, start, goal)
     if steps:
         return {"path": steps}

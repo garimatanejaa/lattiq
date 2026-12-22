@@ -35,6 +35,12 @@ class Runtime:
 
         return QdrantVectorStore(QdrantClient(url=self.config.qdrant_url), DIMENSION)
 
+    @cached_property
+    def jobs(self):
+        from starchart.jobs import JobQueue
+
+        return JobQueue(self.config.state_dir)
+
     def pipeline(self, grace_seconds: float = 60):
         from starchart.index.pipeline import Pipeline
 

@@ -31,6 +31,9 @@ class QdrantVectorStore:
                 vectors_config=models.VectorParams(size=self.dimension, distance=models.Distance.COSINE),
             )
 
+    def ping(self) -> None:
+        self.client.get_collections()
+
     def write(self, source: str, snapshot: str, chunks: list[Chunk], vectors: list[list[float]]) -> None:
         self.ensure_collection()
         points = [

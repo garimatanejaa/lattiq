@@ -18,7 +18,9 @@ READS = re.compile(r"\b(?<!DELETE )(?:FROM|JOIN)\s+" + TABLE_REF, re.I)
 REPOSITORY = re.compile(r"\binterface\s+(\w+)\s+extends\s+\w*Repository\s*<\s*(\w+)")
 JPA_ENTITY = re.compile(r"@(?:Entity|Table)\b(?:\s*\([^)]*\))?[\s\S]{0,300}?\bclass\s+(\w+)")
 JPA_TABLE = re.compile(r'@Table\s*\([^)]*?name\s*=\s*"([^"]+)"[^)]*\)[\s\S]{0,300}?\bclass\s+(\w+)')
-TABLENAME = re.compile(r"class\s+(\w+)[^\n]*:\s*\n(?:[ \t]+[^\n]*\n|[ \t]*\n)*?[ \t]+__tablename__\s*=\s*[\"'](\w+)")
+# one line at a time: a pattern spanning a class body backtracks without end
+CLASS_LINE = re.compile(r"([ \t]*)class\s+(\w+)")
+TABLENAME_LINE = re.compile(r"([ \t]+)__tablename__\s*=\s*[\"'](\w+)")
 ORM_CALL = re.compile(r"\b(select|query|get|insert|update|delete|add)\s*\(\s*(\w+)")
 READ_METHODS = re.compile(r"^(find|get|read|query|count|exists|search|stream)")
 WRITE_METHODS = re.compile(r"^(save|delete|insert|update|remove)")
@@ -60,6 +62,19 @@ def strings(content: str, language: str):
         yield text, line
 
 
+def _tablenames(content: str):
+    """(class name, table) for each `__tablename__`: the nearest less-indented class owns it."""
+    classes: list[tuple[int, str]] = []
+    for line in content.split("\n"):
+        if found := CLASS_LINE.match(line):
+            depth = len(found[1])
+            classes = [c for c in classes if c[0] < depth] + [(depth, found[2])]
+        elif found := TABLENAME_LINE.match(line):
+            depth = len(found[1])
+            if owners := [name for indent, name in classes if indent < depth]:
+                yield owners[-1], found[2]
+
+
 def _entities(results: list[ParseResult], tables: dict) -> dict[str, str]:
     """Class name -> table, from ORM declarations."""
     entities = {}
@@ -74,7 +89,7 @@ def _entities(results: list[ParseResult], tables: dict) -> dict[str, str]:
             for table, name in JPA_TABLE.findall(content):
                 entities[name] = table_name(table)
         elif language == "python":
-            for name, table in TABLENAME.findall(content):
+            for name, table in _tablenames(content):
                 entities[name] = table.lower()
     return entities
 

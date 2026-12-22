@@ -30,7 +30,13 @@ def looks_like_sql(text: str) -> bool:
     start = SQL_START.match(text)
     if not start:
         return False
-    if start[1].lower() != "select" or start[1].isupper():
+    verb = start[1].lower()
+    # "update the app" is a sentence; the statement needs its second keyword
+    needs = {"update": r"\bset\b", "delete": r"\bfrom\b", "insert": r"\binto\b",
+             "replace": r"\binto\b", "merge": r"\binto\b"}.get(verb)
+    if needs:
+        return re.search(needs, text, re.I) is not None
+    if verb != "select" or start[1].isupper():
         return True
     # "Select a name from the list" is prose: lower-case queries must list real columns
     columns = re.split(r"(?i)\bfrom\b", text[start.end():], maxsplit=1)[0]

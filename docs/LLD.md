@@ -230,6 +230,6 @@ Depth is capped at 6 and results at 200. An ambiguous `symbol` returns the candi
 | 3 | `parsers/java.py`, `go.py`, `dart.py` |
 | 4 | `schema/` for migration replay and table access; tools `list_tables`, `describe_table` |
 | 5 | `sources/github.py`, `server/auth.py`, scheduled re-index |
-| 6 | `vision/`, `notes/`, `scan/` |
+| 6 | `query/screen.py` (the agent reads the image and passes the words), `notes.py`, `scan/` |
 
 Phase 2 is large and will be planned as two parts: understand (docs, path, architecture) and review (impact, jobs, prompts, status, benchmarks).

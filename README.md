@@ -26,7 +26,8 @@ claude mcp add --transport http starchart http://127.0.0.1:8080/mcp \
 
 ## Tools
 
-`list_sources`, `find_code`, `read_code`, `who_calls`, `calls_from`, `find_path`, `explain_symbol`, `list_endpoints`, `hotspots`, `cycles`, `summarize`, `change_impact`, `risk_score`, `changed_files`, `reindex`, `job_status`, `dependencies`, `list_tables`, `describe_table`.
+`list_sources`, `find_code`, `read_code`, `who_calls`, `calls_from`, `find_path`, `explain_symbol`, `list_endpoints`, `hotspots`, `cycles`, `summarize`, `change_impact`, `risk_score`, `changed_files`, `reindex`, `job_status`, `dependencies`, `list_tables`, `describe_table`, `find_screen`,
+`security_scan`, `add_note`, `list_notes`, `delete_note`.
 `reindex` needs the `worker` service (started by `docker compose up`).
 
 Prompts: `review_change`, `trace_endpoint`, `map_dependencies`, `summarize_source`.
@@ -62,6 +63,13 @@ Design: `docs/HLD.md`, `docs/LLD.md`.
   type is inferred (`var x = make()`), the link is a `likely` guess or missing.
 - Links between sources (`dependencies`) come from HTTP calls with a literal path, matched on
   method and path, and from package names in manifests. `find_path` stays within one source.
+
+## Screens, scan and notes
+
+- `find_screen`: give your agent a screenshot and ask which file draws it.
+- `security_scan`: pattern checks; confirm each finding. It is not a full scanner.
+- Notes are stored in the state volume, so `docker compose down -v` deletes them. With the shared
+  token everyone counts as the same author; use login to tell people apart.
 
 ## GitHub, schedule and login (optional)
 

@@ -23,7 +23,7 @@ def _locate(graph, symbol: str, source: str | None):
         return None, {"error": f"no symbol named {symbol!r}"}
     return None, {
         "ambiguous": True,
-        "hint": "call again with one of these ids as `symbol`",
+        "hint": "call again with one of these ids in place of the name",
         "candidates": [_view(name, found) for name, _, found in matches[:20]],
     }
 

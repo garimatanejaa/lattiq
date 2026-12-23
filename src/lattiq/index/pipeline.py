@@ -17,7 +17,7 @@ from lattiq.schema.access import find_access
 from lattiq.schema.replay import replay
 from lattiq.store.graph import batches
 
-FORMAT_VERSION = 10  # bump when parsing or linking changes, to force a re-index
+FORMAT_VERSION = 11  # bump when parsing or linking changes, to force a re-index
 CHUNK_LINES = 80
 MAX_HTTP_CALLS = 2000
 MAX_TABLE_ACCESS = 5000

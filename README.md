@@ -19,11 +19,24 @@ picked (December 2026). That is not a trademark check.
 
 ## Run
 
+You need Docker with Compose, git, and Python 3.11 or newer (`python3 --version`; the Python that
+ships with macOS is older). The first build downloads about 1 GB and takes a few minutes.
+
 ```bash
+git clone https://github.com/garimatanejaa/lattiq.git && cd lattiq
 PYTHONPATH=src python3 -m lattiq.cli init   # writes lattiq.toml and .env
-# edit .env (LATTIQ_CODE_DIR) and lattiq.toml (sources, under /code)
+```
+
+Then edit two files:
+
+- `.env`: set `LATTIQ_CODE_DIR` to the folder that holds your code, as a full path.
+- `lattiq.toml`: one `[[sources]]` block per project. `path` is where the server sees it, under
+  `/code`: the folder itself is `/code`, a subfolder `api` is `/code/api`.
+
+```bash
 docker compose up -d --build
 docker compose run --rm server index
+curl http://127.0.0.1:8080/readyz          # {"ready": true ...} when it can answer
 ```
 
 ## Connect Claude Code
@@ -61,6 +74,9 @@ Design: `docs/HLD.md`, `docs/LLD.md`.
 ## Limits
 
 - Call linking is static. `likely` means matched by name only.
+- Indexing is CPU-bound and re-embeds the whole project when anything changed. Django (about
+  3,000 Python files, 45,000 functions and classes) took 35 minutes on 10 cores; queries on it took
+  under 5 seconds.
 - Routes built from variables are not recorded.
 - Calls outside any named function are reported as coming from `<module>` of that file.
 - Markdown is split by `#` headings and searchable (`find_code` with `kind="doc"`).
@@ -113,3 +129,7 @@ public_url = "https://code.example.com"
   audience gets in.
 - The port is published on localhost only. For a team, put an HTTPS proxy in front; never
   serve tokens over plain HTTP.
+
+## License
+
+MIT, see `LICENSE`.

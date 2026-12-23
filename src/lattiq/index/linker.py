@@ -23,6 +23,10 @@ LIBRARY_METHODS = {
     "ServeHTTP", "set", "size", "split", "start", "stop", "stream", "String", "then", "toList", "toString",
     "Unlock", "value", "when", "where", "Write", "write",
 }
+# Methods of text, lists, dicts, sets, files and JavaScript's equivalents.
+LIBRARY_METHODS |= {name for kind in (str, bytes, list, dict, set) for name in dir(kind) if not name.startswith("_")}
+LIBRARY_METHODS |= {"concat", "endsWith", "every", "filter", "flush", "includes", "indexOf", "push", "reduce",
+                    "seek", "slice", "some", "splice", "startsWith", "toLowerCase", "toUpperCase", "trim"}
 
 
 @dataclass
@@ -254,6 +258,8 @@ class _Index:
 
         if self.is_external(result, target):
             return None, "unknown"
+        if head and last in LIBRARY_METHODS and not self.imported(result, head):
+            return None, "unknown"  # `items.append()` is the list's own, not a function of that name
         named = self.by_name.get(last, [])
         if not head:  # a bare call cannot mean a method
             named = [s for s in named if s.kind != "method"]

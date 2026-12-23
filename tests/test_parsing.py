@@ -1,5 +1,7 @@
 import hashlib
 
+import pytest
+
 from lattiq import parsers
 from lattiq.index.linker import link
 from lattiq.model import SourceFile
@@ -132,3 +134,23 @@ def test_call_on_imported_object_is_not_an_unrelated_function():
         "s.ts": "export class Store { save() {} }\n",
     })
     assert {(c[0], c[1], c[2]) for c in calls if c[0] == "a.ts:run"} == {("a.ts:run", "s.ts:Store.save", "likely")}
+
+
+@pytest.mark.parametrize("call", ["items.append(1)", "name.lower()", "' x '.lower()", "name.strip().lower()",
+                                  "build()[0].extend([2])", "{}.update(a=1)"])
+def test_unknown_receivers_are_not_guessed_as_builtins_or_functions(call):
+    _, calls, _ = build({
+        "lib.py": "class Bag:\n    def append(self, x): pass\n    def extend(self, x): pass\n"
+                  "    def update(self, **k): pass\n\ndef lower(s): pass\n",
+        "app.py": f"def run(items, name, build):\n    {call}\n",
+    })
+    assert calls == set()
+
+
+def test_builtin_method_names_still_link_when_the_receiver_is_known():
+    _, calls, _ = build({
+        "lib.py": "class Bag:\n    def append(self, x): pass\n    def fill(self):\n        self.append(1)\n"
+                  "\ndef lower(s): pass\n",
+        "app.py": "from lib import lower\nimport lib\n\ndef run():\n    lower('a')\n    lib.lower('b')\n",
+    })
+    assert calls == {("lib.py:Bag.fill", "lib.py:Bag.append", "exact"), ("app.py:run", "lib.py:lower", "exact")}

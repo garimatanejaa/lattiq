@@ -16,8 +16,9 @@ def git(cwd, *args):
 
 
 def urlmatch(env, url):
+    # outside any repository: a checkout's own config (CI puts a header there) must not count
     return subprocess.run(["git", "config", "--get-urlmatch", "http.extraheader", url],
-                          env=env, capture_output=True, text=True).stdout.strip()
+                          env=env, cwd="/", capture_output=True, text=True).stdout.strip()
 
 
 def test_token_header_reaches_github_only():

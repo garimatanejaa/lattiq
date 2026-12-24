@@ -81,9 +81,21 @@ def build_mcp(runtime) -> FastMCP:
             runtime.graph, runtime.vectors, runtime.embedder, query, source, limit, kind))
 
     @reads
-    async def read_code(source: str, path: str, start: int = 1, end: int = 200) -> str:
-        """Lines from a source file (as it is on disk now)."""
-        return await run(runtime.source(source).read, path, start, min(end, start + 499))
+    async def read_code(source: str, path: str, start: int = 1, end: int = 200,
+                        indexed: bool = False) -> str:
+        """Lines from a source file, as it is on disk now, or with `indexed` as it was when indexed
+        (line numbers from the other tools always match that version)."""
+        end = min(end, start + 499)
+        code = runtime.source(source)
+        if not indexed:
+            return await run(code.read, path, start, end)
+
+        def saved():
+            current = runtime.graph.sources().get(source)
+            if current is None:
+                raise ValueError(f"{source} is not indexed yet; use reindex")
+            return runtime.saved.read(source, current["snapshot"], path, start, end)
+        return await run(saved)
 
     @reads
     async def who_calls(symbol: str, source: str | None = None, depth: int = 3) -> dict:

@@ -48,6 +48,12 @@ class Runtime:
         return JobQueue(self.config.state_dir)
 
     @cached_property
+    def saved(self):
+        from lattiq.store.files import FileStore
+
+        return FileStore(self.config.state_dir)
+
+    @cached_property
     def notes(self):
         from lattiq.notes import NoteStore
 

@@ -52,6 +52,9 @@ claude mcp add --transport http lattiq http://127.0.0.1:8080/mcp \
 `security_scan`, `add_note`, `list_notes`, `delete_note`.
 `reindex` needs the `worker` service (started by `docker compose up`).
 
+A client that sends `LATTIQ_READ_TOKEN` instead of `LATTIQ_TOKEN` cannot use `reindex`, `add_note`
+or `delete_note`. An `.env` made before this existed needs the line added by hand.
+
 Prompts: `review_change`, `trace_endpoint`, `map_dependencies`, `summarize_source`.
 
 Status: `/healthz` (process up), `/readyz` (databases reachable), `/status` (per source; needs the token).

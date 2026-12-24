@@ -35,6 +35,8 @@ def init(folder: Path) -> list[str]:
         with os.fdopen(handle, "w") as out:
             out.write(f"NEO4J_PASSWORD={secrets.token_urlsafe(24)}\n"
                       f"LATTIQ_TOKEN={secrets.token_urlsafe(32)}\n"
+                      "# for tools that should only read\n"
+                      f"LATTIQ_READ_TOKEN={secrets.token_urlsafe(32)}\n"
                       "LATTIQ_CODE_DIR=/absolute/path/to/your/code\n"
                       "# read-only token, only for private GitHub repositories\n"
                       "GITHUB_TOKEN=\n")

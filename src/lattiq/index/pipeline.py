@@ -154,9 +154,12 @@ class Pipeline:
             digest.update(f"\0{file.path}\0{file.hash}".encode())
         fingerprint = digest.hexdigest()
         if current and current["fingerprint"] == fingerprint and not force:
-            # Indexes made before copies were saved lack one.
+            # Same content, maybe a new commit; and indexes made before copies were saved lack one.
             if not self.saved.has(name, current["snapshot"]):
                 self.saved.write(name, current["snapshot"], files)
+            if (revision := source.revision()) != current["revision"]:
+                info = {k: v for k, v in current.items() if k not in ("snapshot", "indexed_at")}
+                self.graph.activate(name, current["snapshot"], {**info, "revision": revision})
             return RunReport(name, "unchanged", failed_files=current["failed_files"],
                              **{k: current[k] for k in ("files", "symbols", "calls", "endpoints")})
 

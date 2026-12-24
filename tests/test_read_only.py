@@ -7,6 +7,7 @@ from starlette.testclient import TestClient
 from conftest import write
 from lattiq.config import Config, ConfigError
 from lattiq.server.mcp import build_app, build_mcp
+from lattiq.store.files import FileStore
 
 FULL, READ = "f" * 32, "r" * 32
 WRITES = {"reindex", "add_note", "delete_note"}
@@ -22,13 +23,14 @@ class Notes:
 
 
 @pytest.fixture
-def runtime(repo, stack):
+def runtime(repo, stack, tmp_path):
     pipeline, graph, _, _ = stack
     write(repo, {"a.py": "def one():\n    pass\n"})
     pipeline.run("app")
     sources = pipeline.sources
     return SimpleNamespace(config=Config(sources=[], host="0.0.0.0", token=FULL, read_token=READ),
-                           sources=sources, source=sources.__getitem__, graph=graph, notes=Notes())
+                           sources=sources, source=sources.__getitem__, graph=graph, notes=Notes(),
+                           saved=FileStore(tmp_path / "state"))
 
 
 def rpc(client, token, method, **params):
@@ -70,3 +72,12 @@ def anyio_backend():
 def test_bad_read_token_settings(tokens):
     with pytest.raises(ConfigError):
         build_app(SimpleNamespace(config=Config(sources=[], **tokens), sources={}))
+
+
+def test_reads_the_indexed_version_after_the_file_changes(runtime, repo):
+    write(repo, {"a.py": "# new line\ndef one():\n    pass\n"})
+    call = lambda **extra: {"name": "read_code", "arguments": {"source": "app", "path": "a.py", "end": 1, **extra}}
+    with TestClient(build_app(runtime)) as client:
+        text = lambda **extra: rpc(client, READ, "tools/call", **call(**extra))["content"][0]["text"]
+        assert text() == "# new line" and text(indexed=True) == "def one():"
+        assert "not in the index" in text(indexed=True, path="../../etc/passwd")

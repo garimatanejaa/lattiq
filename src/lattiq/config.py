@@ -57,6 +57,7 @@ class Config:
     neo4j_password: str = ""
     qdrant_url: str = "http://localhost:6333"
     token: str = ""
+    read_token: str = ""  # may call read tools only
     orgs: list[OrgConfig] = field(default_factory=list)
     schedule_minutes: int = 0  # 0: only when asked
     auth: AuthConfig | None = None
@@ -138,6 +139,7 @@ def load_config(path: str | Path) -> Config:
         neo4j_password=env.get("NEO4J_PASSWORD", ""),
         qdrant_url=env.get("QDRANT_URL", "http://localhost:6333"),
         token=env.get("LATTIQ_TOKEN", "").strip(),
+        read_token=env.get("LATTIQ_READ_TOKEN", "").strip(),
         orgs=orgs,
         schedule_minutes=minutes,
         auth=auth,

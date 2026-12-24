@@ -15,6 +15,7 @@ from lattiq.index.linker import Linked, link
 from lattiq.model import Chunk, ParseResult, SourceFile
 from lattiq.schema.access import find_access
 from lattiq.schema.replay import replay
+from lattiq.store.files import FileStore
 from lattiq.store.graph import batches
 
 FORMAT_VERSION = 11  # bump when parsing or linking changes, to force a re-index
@@ -116,10 +117,12 @@ class Pipeline:
         self.embedder = embedder
         self.state_dir = state_dir
         self.grace_seconds = grace_seconds
+        self.saved = FileStore(state_dir)
 
     def _drop(self, source: str, snapshot: str) -> None:
         self.vectors.delete(source, snapshot)
-        self.graph.delete(source, snapshot)
+        self.saved.delete(source, snapshot)
+        self.graph.delete(source, snapshot)  # last: it is how a stale snapshot is found again
 
     def remove(self, name: str) -> None:
         """Forget a source: nothing of it can be searched afterwards."""
@@ -151,6 +154,12 @@ class Pipeline:
             digest.update(f"\0{file.path}\0{file.hash}".encode())
         fingerprint = digest.hexdigest()
         if current and current["fingerprint"] == fingerprint and not force:
+            # Same content, maybe a new commit; and indexes made before copies were saved lack one.
+            if not self.saved.has(name, current["snapshot"]):
+                self.saved.write(name, current["snapshot"], files)
+            if (revision := source.revision()) != current["revision"]:
+                info = {k: v for k, v in current.items() if k not in ("snapshot", "indexed_at")}
+                self.graph.activate(name, current["snapshot"], {**info, "revision": revision})
             return RunReport(name, "unchanged", failed_files=current["failed_files"],
                              **{k: current[k] for k in ("files", "symbols", "calls", "endpoints")})
 
@@ -169,6 +178,7 @@ class Pipeline:
         snapshot = uuid.uuid4().hex
         try:
             self.graph.write(name, snapshot, files, linked)
+            self.saved.write(name, snapshot, files)
             for batch in batches(chunks):
                 texts = ["\n".join(filter(None, (c.path, c.title, c.text))) for c in batch]
                 self.vectors.write(name, snapshot, batch, self.embedder.embed(texts))

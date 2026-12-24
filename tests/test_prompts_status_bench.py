@@ -20,7 +20,7 @@ def runtime(repo, stack, tmp_path):
     write(repo, {"a.py": APP})
     pipeline.run("app")
     config = SimpleNamespace(host="0.0.0.0", port=8080, token=TOKEN, state_dir=tmp_path / "state",
-                             auth=None, public_url="")
+                             auth=None, public_url="", read_token="")
     return SimpleNamespace(config=config, graph=graph, vectors=vectors, embedder=embedder,
                            sources=pipeline.sources, jobs=JobQueue(config.state_dir))
 

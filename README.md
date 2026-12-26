@@ -8,6 +8,8 @@ Spring, Gin. Package files: package.json, pyproject.toml, requirements, pom.xml,
 go.mod, pubspec.yaml.
 Tables: `.sql` migrations; access from SQL strings, JPA / Spring Data and SQLAlchemy.
 
+**New here? Read the [user guide](docs/user-guide.md):** setup, what to ask, and how tools connect with a read-only token.
+
 ## Why "Lattiq"
 
 The name comes from *lattice*: a web of points joined by links. That is what the tool builds from

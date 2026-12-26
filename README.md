@@ -41,12 +41,22 @@ docker compose run --rm server index
 curl http://127.0.0.1:8080/readyz          # {"ready": true ...} when it can answer
 ```
 
-## Connect Claude Code
+## Connect your agent
+
+Claude Code:
 
 ```bash
 claude mcp add --transport http lattiq http://127.0.0.1:8080/mcp \
   --header "Authorization: Bearer <LATTIQ_TOKEN from .env>"
 ```
+
+Codex (set `LATTIQ_TOKEN` in the shell that starts it):
+
+```bash
+codex mcp add lattiq --url http://127.0.0.1:8080/mcp --bearer-token-env-var LATTIQ_TOKEN
+```
+
+Any other MCP client works with the same address and bearer token. More in the [user guide](docs/user-guide.md#connect-your-agent).
 
 ## Tools
 

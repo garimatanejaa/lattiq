@@ -24,11 +24,43 @@ PYTHONPATH=src python3 -m lattiq.cli init   # writes lattiq.toml and .env
    docker compose run --rm server index
    curl http://127.0.0.1:8080/readyz     # {"ready": true ...}
    ```
-4. Connect your agent:
-   ```bash
-   claude mcp add --transport http lattiq http://127.0.0.1:8080/mcp \
-     --header "Authorization: Bearer <LATTIQ_TOKEN from .env>"
-   ```
+4. [Connect your agent](#connect-your-agent).
+
+## Connect your agent
+
+Lattiq is an MCP server over HTTP at `http://127.0.0.1:8080/mcp`, so any MCP client that can send a bearer token can use it. Take the token from `.env`.
+
+**Claude Code**
+
+```bash
+claude mcp add --scope user --transport http lattiq http://127.0.0.1:8080/mcp \
+  --header "Authorization: Bearer <LATTIQ_TOKEN from .env>"
+claude mcp list          # lattiq should show as connected
+```
+
+`--scope user` makes it available in every project. Leave it out for the current project only.
+
+**Codex**
+
+Codex reads the token from an environment variable, so set it in the shell you start Codex from (add the line to `~/.zshrc` or `~/.bashrc` to keep it):
+
+```bash
+export LATTIQ_TOKEN=<LATTIQ_TOKEN from .env>
+codex mcp add lattiq --url http://127.0.0.1:8080/mcp --bearer-token-env-var LATTIQ_TOKEN
+codex mcp list
+```
+
+The same, written by hand in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.lattiq]
+url = "http://127.0.0.1:8080/mcp"
+bearer_token_env_var = "LATTIQ_TOKEN"
+```
+
+**Other clients:** give them the address above and the header `Authorization: Bearer <token>`.
+
+To stop an agent from re-indexing or changing notes, give it `LATTIQ_READ_TOKEN` instead.
 
 ## Ask
 
@@ -71,4 +103,4 @@ code:
 | `/readyz` not ready | `docker compose logs server`; the databases may still be starting |
 | Nothing found | Was the project indexed? Check `/status` and the `path` in `lattiq.toml` |
 | Line numbers look off | Index again, or read with `indexed=true` |
-| Unauthorised | The token in the header must match `.env` |
+| Unauthorised | The token must match `.env`. For Codex, is the variable set in the shell that started it? |

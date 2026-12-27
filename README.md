@@ -4,7 +4,7 @@ Index your code and let AI agents ask about it over MCP: where something is hand
 
 [![CI](https://github.com/garimatanejaa/lattiq/actions/workflows/ci.yml/badge.svg)](https://github.com/garimatanejaa/lattiq/actions/workflows/ci.yml)
 
-**[User guide](docs/user-guide.md)** • [About](#overview) • [Features](#key-features) • [Tech Stack](#tech-stack) • [Architecture](#architecture) • [Getting Started](#getting-started) • [LLD](#low-level-design)
+**[Watch the tutorial](https://youtu.be/-LdkQ5naVUQ)** • **[User guide](docs/user-guide.md)** • [About](#overview) • [Features](#key-features) • [Tech Stack](#tech-stack) • [Architecture](#architecture) • [Getting Started](#getting-started) • [LLD](#low-level-design)
 
 ## Overview
 
@@ -135,7 +135,7 @@ tests/
 
 ## Getting Started
 
-New here? Start with the **[user guide](docs/user-guide.md)**: setup, what to ask, and how tools connect with a read-only token.
+New here? **[Watch the video tutorial](https://youtu.be/-LdkQ5naVUQ)** (3.5 minutes), or start with the **[user guide](docs/user-guide.md)**: setup, what to ask, and how tools connect with a read-only token.
 
 ### Prerequisites
 
